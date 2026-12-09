@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme, fonts, radius, space, type } from '../theme';
 import { useData } from '../data';
-import { decimalHours, formatHours } from '../time';
+import { decimalHours, formatHours, parseClock } from '../time';
 import { uses12h } from '../format';
 import { formatMoney, parseMoney } from '../pay';
 import { WEEKDAYS } from '../prefs';
@@ -77,16 +77,23 @@ export default function Calculator() {
         </View>
         {rows.map((r, i) => {
           const x = calcRow(r, h12);
+          // A time typed with its own AM or PM (or 24 hour) sets the switch it would otherwise follow.
+          const shown = (text: string, pm: boolean) => {
+            const c = text.trim() ? parseClock(text, h12 ? pm : null) : null;
+            return c?.fixed ? { pm: c.min >= 720, fixed: true } : { pm, fixed: false };
+          };
+          const a = shown(r.inText, r.inPm);
+          const b = shown(r.outText, r.outPm);
           return (
             <View key={i} style={{ gap: 2 }}>
               <View style={styles.row}>
                 <Text style={[type.strong, styles.dayCol, { color: theme.ink, fontSize: 15 }]}>{dayName(i)}</Text>
-                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} in`} text={r.inText} onText={(t) => edit(i, { inText: t })} pm={r.inPm} onPm={(v) => edit(i, { inPm: v })} h12={h12} placeholder={h12 ? '8:00' : '08:00'} />
-                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} out`} text={r.outText} onText={(t) => edit(i, { outText: t })} pm={r.outPm} onPm={(v) => edit(i, { outPm: v })} h12={h12} placeholder={h12 ? '4:30' : '16:30'} />
+                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} in`} text={r.inText} onText={(t) => edit(i, { inText: t })} pm={a.pm} fixed={a.fixed} onPm={(v) => edit(i, { inPm: v })} h12={h12} placeholder={i === 0 ? (h12 ? '8:00' : '08:00') : ''} />
+                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} out`} text={r.outText} onText={(t) => edit(i, { outText: t })} pm={b.pm} fixed={b.fixed} onPm={(v) => edit(i, { outPm: v })} h12={h12} placeholder={i === 0 ? (h12 ? '4:30' : '16:30') : ''} />
                 <TextInput
                   value={r.breakText}
                   onChangeText={(t) => edit(i, { breakText: t })}
-                  placeholder="0"
+                  placeholder={i === 0 ? '0' : ''}
                   placeholderTextColor={theme.inkFaint}
                   keyboardType="number-pad"
                   maxLength={4}

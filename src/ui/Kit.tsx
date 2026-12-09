@@ -269,7 +269,7 @@ export function Flip({ theme, label, sub, value, onChange, first = false, glyph 
       glyph={glyph}
       label={label}
       sub={sub}
-      right={<Switch value={value} onValueChange={onChange} trackColor={{ true: theme.accent, false: theme.raised }} ios_backgroundColor={theme.raised} accessibilityLabel={label} accessibilityHint={sub} />}
+      right={<Switch value={value} onValueChange={onChange} trackColor={{ true: theme.accent, false: theme.raised }} thumbColor="#FFFFFF" ios_backgroundColor={theme.raised} accessibilityLabel={label} accessibilityHint={sub} />}
     />
   );
 }

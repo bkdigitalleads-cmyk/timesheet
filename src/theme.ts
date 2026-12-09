@@ -47,7 +47,7 @@ export const lightTheme: Theme = {
   raised: '#E8E3D8',
   ink: '#16130F',
   inkSoft: '#4E4840',
-  inkFaint: '#7A7268',
+  inkFaint: '#6E665C',
   rule: '#DDD7CB',
   edge: 'rgba(22, 19, 15, 0.12)',
   accent: '#C2361B',
