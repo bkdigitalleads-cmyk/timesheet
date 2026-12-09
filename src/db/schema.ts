@@ -26,20 +26,28 @@ export const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   );
-  CREATE TABLE readings (
-    t INTEGER PRIMARY KEY NOT NULL,
-    hpa REAL NOT NULL,
-    source TEXT NOT NULL DEFAULT 'open'
-  );
-  CREATE TABLE notes (
+  CREATE TABLE jobs (
     id TEXT PRIMARY KEY NOT NULL,
-    t INTEGER NOT NULL,
-    label TEXT NOT NULL,
-    hpa REAL,
-    change_hpa REAL,
+    name TEXT NOT NULL,
+    rate_cents INTEGER NOT NULL DEFAULT 0,
+    color TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
   );
-  CREATE INDEX notes_t ON notes (t);
+  CREATE TABLE shifts (
+    id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL,
+    start_at INTEGER NOT NULL,
+    end_at INTEGER,
+    break_min INTEGER NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT '',
+    sample INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX shifts_start ON shifts (start_at);
+  CREATE INDEX shifts_job ON shifts (job_id);
+  CREATE UNIQUE INDEX shifts_one_running ON shifts ((end_at IS NULL)) WHERE end_at IS NULL;
   `,
 ];
 
