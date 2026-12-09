@@ -87,6 +87,12 @@ test('upgrade screen layout from the brief: Yearly, Weekly, Lifetime, Yearly pre
   assert.equal(O.preselect(['LIFETIME', 'WEEKLY', 'ANNUAL'], true), 'ANNUAL');
   const pw = read('src/screens/Paywall.tsx');
   assert.match(pw, /Pinned bar/);
+  // The onboarding screen preselects the plan whose trial was just offered; the in-app one stays on Yearly.
+  assert.match(pw, /const pick = onboarding \? onboardingPreselect\(types, trialShown\(\)\) : preselect\(types, false\);/);
+  const intro = read('src/screens/Intro.tsx');
+  assert.match(intro, /setTrialShown\(null\);/);
+  assert.match(intro, /setTrialShown\(o\?\.plan \?\? null\);/);
+  assert.match(intro, /trialPlan\(\{ ANNUAL: await has\(pkgs\.ANNUAL\), WEEKLY: await has\(pkgs\.WEEKLY\) \}\)/);
   assert.match(pw, /maxFontSizeMultiplier=\{BAR_TEXT_SCALE\}/);
 });
 
@@ -109,6 +115,16 @@ test('buttons: Main and Ghost dim when disabled but still say why when tapped; b
     const s = readFileSync(f, 'utf8');
     for (const m of s.matchAll(/<(Main|Ghost)\b[^>]*\bdisabled=\{[^>]*>/g)) assert.match(m[0], /\bwhy=/, `${f}: ${m[0].slice(0, 90)}`);
   }
+});
+
+test('no count is written next to a fixed plural: every "${n} hours/shifts/jobs/days" goes through countOf or is always more than one', () => {
+  const allowed = ['`${pages.length} pages`', '`${formatHours(510, \'decimal\')} hours`'];
+  for (const f of [...walk(`${ROOT}src`, ['.ts', '.tsx']), `${ROOT}App.tsx`]) {
+    const s = readFileSync(f, 'utf8');
+    for (const m of s.matchAll(/`?\$\{[^{}]*(\{[^{}]*\}[^{}]*)*\}\s(hours|shifts|jobs|days|minutes|weeks|pages|PDFs)\b`?/g))
+      assert.ok(allowed.some((a) => m[0].includes(a.slice(1, -1))), `${f}: ${m[0]}`);
+  }
+  assert.match(read('src/screens/Export.tsx'), /pages && pages\.length > 1 \? `\$\{pages\.length\} pages` : 'one page'/);
 });
 
 // ---------- config ----------
@@ -335,6 +351,9 @@ test('design: every brief screen rendered at 393x852 points (2x), light and dark
       const b = readFileSync(f);
       assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [786, 1704], f);
     }
+  for (const st of ['A-yearly-7-days-free', 'B-yearly-no-trial'])
+    for (const n of ['1-trial', '2-upgrade-onboarding', '3-upgrade-in-app'])
+      for (const s of ['light', 'dark']) assert.ok(existsSync(`${ROOT}docs/design/after/18-store-${st}-${n}-${s}.png`), `${st} ${n} ${s}`);
   assert.ok(existsSync(`${ROOT}docs/design/icon-options.png`));
   assert.match(read('store/icon.js'), /const CHOSEN = null;/);
   const icon = readFileSync(`${ROOT}assets/icon.png`);

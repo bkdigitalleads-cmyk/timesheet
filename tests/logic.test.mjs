@@ -224,6 +224,26 @@ test('upgrade screen: Yearly first and preselected, then Weekly, then Lifetime',
   assert.equal(OFFER.planTypeOf('MONTHLY'), null);
 });
 
+test('first launch, both store states: Continue starts the trial the trial screen offered; the order never changes', () => {
+  const all = ['ANNUAL', 'WEEKLY', 'LIFETIME'];
+  // A: Yearly has 7 days free and Weekly 3 days free. The trial screen offers Yearly's; Yearly is preselected.
+  const a = OFFER.trialPlan({ ANNUAL: true, WEEKLY: true });
+  assert.equal(a, 'ANNUAL');
+  assert.equal(OFFER.onboardingPreselect(all, a), 'ANNUAL');
+  // B (the store today): only Weekly has a trial. The trial screen offers Weekly's; Weekly is preselected.
+  const b = OFFER.trialPlan({ ANNUAL: false, WEEKLY: true });
+  assert.equal(b, 'WEEKLY');
+  assert.equal(OFFER.onboardingPreselect(all, b), 'WEEKLY');
+  // No trial at all (or not eligible): no trial screen, Yearly as usual.
+  assert.equal(OFFER.trialPlan({ ANNUAL: false, WEEKLY: false }), null);
+  assert.equal(OFFER.onboardingPreselect(all, null), 'ANNUAL');
+  // The offered plan missing from the store falls back to the usual first plan.
+  assert.equal(OFFER.onboardingPreselect(['ANNUAL', 'LIFETIME'], 'WEEKLY'), 'ANNUAL');
+  // The order stays Yearly, Weekly, Lifetime in both states, and the in-app screen still opens on Yearly.
+  assert.deepEqual(OFFER.planOrder(true), all);
+  assert.equal(OFFER.preselect(all, false), 'ANNUAL');
+});
+
 test('the pinned bar’s disclosure names the selected plan, its price and its trial', () => {
   assert.equal(OFFER.selectedDisclosure('ANNUAL', '$19.99', null), 'Yearly $19.99/year is an auto-renewing subscription billed once a year until cancelled. Cancel anytime in your Apple ID settings.');
   assert.match(OFFER.selectedDisclosure('WEEKLY', '$2.99', '3 days free'), /^Weekly \$2\.99\/week .*it starts with 3 days free and you are not charged until the trial ends\./);
@@ -267,6 +287,21 @@ test('summary: days, totals, weeks inside a month, a missing rate, today and the
   assert.equal(month.weeks.reduce((a, w) => a + w.minutes, 0), month.totals.minutes);
   assert.equal(SUM.todayMinutes(shifts, '2026-12-11', now), 4 * 60);
   assert.equal(SUM.lastFinished(shifts).id, '5');
+});
+
+test('a count and its word agree: 1 hour, 2 hours; 1 shift, 0 shifts; trials too', () => {
+  assert.equal(F.countOf(1, 'shift'), '1 shift');
+  assert.equal(F.countOf(2, 'shift'), '2 shifts');
+  assert.equal(F.countOf(0, 'job'), '0 jobs');
+  assert.equal(F.countOf(1, 'day'), '1 day');
+  assert.equal(F.countOf(5, 'day'), '5 days');
+  assert.equal(F.decimalHoursText(60), '1.00 hour');
+  assert.equal(F.decimalHoursText(120), '2.00 hours');
+  assert.equal(F.decimalHoursText(90), '1.50 hours');
+  assert.equal(F.decimalHoursText(0), '0.00 hours');
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' }), '1 week');
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 3, periodUnit: 'DAY' }), '3 days');
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'DAY' }), '1 day');
 });
 
 test('dates in the phone’s format', () => {

@@ -5,7 +5,8 @@ import { useTheme, radius, space, Theme, type } from '../theme';
 import { getOffering } from '../purchases';
 import { getTrialEligibleIds, trialLabel } from '../trial';
 import { requestReminderPermission } from '../reminder';
-import { trialLength } from '../offer';
+import { trialLength, trialPlan, type PlanType } from '../offer';
+import { setTrialShown } from '../onboardingTrial';
 import { useData } from '../data';
 import { dayKeyOf, formatHours, runningText, weekdayOf } from '../time';
 import { weekContaining } from '../periods';
@@ -38,6 +39,7 @@ export const PAGES: { title: string; line: string; show: 'punch' | 'week' | 'she
 ];
 
 interface TrialOffer {
+  plan: PlanType;
   length: string;
   then: string;
 }
@@ -46,17 +48,13 @@ let offerPromise: Promise<TrialOffer | null> | null = null;
 
 async function loadTrialOffer(): Promise<TrialOffer | null> {
   const off = await getOffering();
+  const pkgs = { ANNUAL: off?.annual ?? null, WEEKLY: off?.weekly ?? null };
+  const has = async (pkg: (typeof pkgs)['ANNUAL']) => !!pkg && !!trialLabel(pkg, await getTrialEligibleIds([pkg])) && !!trialLength(pkg.product.introPrice);
   // Yearly leads on the upgrade screen, so its trial is the one offered first.
-  for (const [pkg, unit] of [
-    [off?.annual, 'year'],
-    [off?.weekly, 'week'],
-  ] as const) {
-    if (!pkg) continue;
-    if (!trialLabel(pkg, await getTrialEligibleIds([pkg]))) continue;
-    const length = trialLength(pkg.product.introPrice);
-    if (length) return { length, then: `${pkg.product.priceString} a ${unit}` };
-  }
-  return null;
+  const plan = trialPlan({ ANNUAL: await has(pkgs.ANNUAL), WEEKLY: await has(pkgs.WEEKLY) });
+  const pkg = plan === 'ANNUAL' ? pkgs.ANNUAL : plan === 'WEEKLY' ? pkgs.WEEKLY : null;
+  if (!plan || !pkg) return null;
+  return { plan, length: trialLength(pkg.product.introPrice)!, then: `${pkg.product.priceString} a ${plan === 'ANNUAL' ? 'year' : 'week'}` };
 }
 
 /** Starts the eligibility check early; it is ready long before the trial screen. */
@@ -165,8 +163,10 @@ export function TrialSteps({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     let live = true;
+    setTrialShown(null);
     trialOffer().then((o) => {
       if (!live) return;
+      setTrialShown(o?.plan ?? null);
       if (o) setOffer(o);
       else onDone();
     });

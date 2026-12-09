@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme, fonts, radius, space, type } from '../theme';
 import { useData } from '../data';
-import { decimalHours, formatHours, parseClock } from '../time';
-import { uses12h } from '../format';
+import { formatHours, parseClock } from '../time';
+import { countOf, decimalHoursText, uses12h } from '../format';
 import { formatMoney, parseMoney } from '../pay';
 import { WEEKDAYS } from '../prefs';
 import type { CalcRow } from '../calc';
@@ -46,12 +46,12 @@ export default function Calculator() {
       <Fine theme={theme}>Type in and out times to total a time card. Nothing here is saved.</Fine>
 
       <Card theme={theme} style={styles.total}>
-        <View style={{ flex: 1 }} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Total ${formatHours(total.minutes)}, ${decimalHours(total.minutes)} hours${rateCents ? `, pay ${formatMoney(total.cents, data.locale.currency, loc)}` : ''}`}>
+        <View style={{ flex: 1 }} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Total ${formatHours(total.minutes)}, ${decimalHoursText(total.minutes)}${rateCents ? `, pay ${formatMoney(total.cents, data.locale.currency, loc)}` : ''}`}>
           <Text style={[type.label, { color: theme.inkSoft }]}>Total</Text>
           <Text style={[type.big, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
             {formatHours(total.minutes)}
           </Text>
-          <Text style={[type.small, { color: theme.inkSoft, fontFamily: fonts.mono }]}>{`${decimalHours(total.minutes)} hours, ${total.days} ${total.days === 1 ? 'day' : 'days'}`}</Text>
+          <Text style={[type.small, { color: theme.inkSoft, fontFamily: fonts.mono }]}>{`${decimalHoursText(total.minutes)}, ${countOf(total.days, 'day')}`}</Text>
         </View>
         {rateCents ? (
           <View style={{ alignItems: 'flex-end' }}>

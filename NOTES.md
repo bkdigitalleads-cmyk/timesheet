@@ -2,6 +2,12 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-09: 1.0.0 build 1, three changes from Cowork after the first push (same branch and PR, not merged, no EAS).
+  - First launch, consistent trial: the store has a free trial on Weekly only (3 days). The trial screen offered Weekly's trial and the upgrade screen after it preselected Yearly, which charges at once. Now, when the trial screen was shown for Weekly, that upgrade screen opens with Weekly selected, so Continue starts the trial just offered. With a Yearly trial nothing changes (Yearly's trial is offered and Yearly preselected). The order stays Yearly, Weekly, Lifetime, and the in-app upgrade screen still opens on Yearly. src/offer.ts `trialPlan` and `onboardingPreselect` (pure, checked for both store states), src/onboardingTrial.ts remembers which trial was shown for this launch, Intro.tsx sets it, Paywall.tsx reads it on the onboarding screen only.
+  - Renders with the real prices ($29.99 a year, $4.99 a week with 3 days free, $59.99 once) in two store states, light and dark: `18-store-A-yearly-7-days-free-*` (Yearly also has 7 days free) and `18-store-B-yearly-no-trial-*` (the store today), each the trial screen, the onboarding upgrade screen and the in-app one. Brian picks A or B. The other upgrade and trial renders (09, 10, 15, 16) are redone with the real prices in state B.
+  - A count and its word agree: the job editor's shift count ("1 shift") and the calculator's decimal hours ("1.00 hour") and days now go through src/format.ts `countOf` and `decimalHoursText`. Every other count was already right or always more than one ("2 pages" only past one page).
+  - Checked: `npx tsc --noEmit` clean; `npm test` 73 passing (new: both store states and the fallbacks, counts and words, no count beside a fixed plural anywhere in src, the onboarding preselect wiring, the 18-store renders); `npx expo export --platform ios` bundles. Looked at: all twelve store-state renders.
+
 - 2026-12-09: 1.0.0 build 1, the store and site files, the renders and the checks (branch claude/timesheet-1.0.0, PR, not merged; nothing built with EAS).
   - docs/: landing page (index.html, with the App Store link to id6844835745 and six screenshots), privacy.html, support.html (an FAQ of 24 questions; the first is "How do I keep track of my work hours on iPhone?", and it says plainly: no account, no cloud, no location, no sync), style.css (the app's card stock and vermilion, DM Mono for labels), sitemap.xml, robots.txt, og-image.png.
   - store/metadata.md: the ten listings, promo, description, What's New, review note with the sample week, screenshot plan (six, all from renders), category, privacy label and pricing. The promotional text count was 152 and is 153.
@@ -20,7 +26,7 @@ Newest first. One entry per commit: date, version/build, what changed and why, a
 
 Before the build: Cowork fills app.json `extra.revenueCatApiKeyIos` and `extra.eas.projectId`. With the placeholder key the app runs with purchases off.
 
-1. Fresh install: three short screens (Clock in with one tap; See your hours and pay for the week; Hand in a clean timesheet). If the Apple ID can get a trial, the trial and reminder screens (the reminder screen is the only place notifications are asked for), then the upgrade screen: Yearly first and preselected, then Weekly, then Lifetime, prices and trial from the store, the plans and Continue pinned at the bottom, X after 3 seconds, Restore purchases. Close it: "Timesheet is free." and Go to the clock. No other permission prompt.
+1. Fresh install: three short screens (Clock in with one tap; See your hours and pay for the week; Hand in a clean timesheet). If the Apple ID can get a trial, the trial and reminder screens (the reminder screen is the only place notifications are asked for), then the upgrade screen: Yearly, then Weekly, then Lifetime, prices and trial from the store, with the plan whose trial was just offered preselected (today Weekly, 3 days free, so Continue says Continue with 3 days free; Yearly if it has a trial; Yearly with no trial screen), the plans and Continue pinned at the bottom, X after 3 seconds, Restore purchases. Close it: "Timesheet is free." and Go to the clock. No other permission prompt.
 2. The real case, part 1: Clock in. The clock runs, "Clocked in at 8:02." (your time). Swipe the app away in the app switcher. About an hour later open it: the clock shows the hour, still running. Tap 30m under Unpaid break, then Clock out. Hours: today shows the shift, about 30 minutes, and the week total includes it.
 3. Part 2: Clock tab, Add a shift by hand. Day: yesterday (the left arrow). Start 9:00 AM, end 5:30 PM, break 45m, a note. It shows "7h 45m worked" before saving. Save. Hours: yesterday shows 7h 45m.
 4. Part 3: add up this week's shifts on a calculator (end minus start minus break, each day) and check the Hours total and the Clock tab's week card. Set a rate in Settings, Jobs (for example $18.00) and check the estimated gross pay: hours times rate, to the cent. The note under it says it is an estimate and not a payslip.
@@ -34,7 +40,7 @@ Before the build: Cowork fills app.json `extra.revenueCatApiKeyIos` and `extra.e
 
 ## What cannot be checked without a device
 
-- Purchases, restore, the trial screens and the real prices and trials (RevenueCat needs the real key and StoreKit; the renders use made-up prices).
+- Purchases, restore, the trial screens and the real prices and trials (RevenueCat needs the real key and StoreKit; the renders use the real prices from a stubbed store).
 - Face ID and the lock overlay; the Face ID usage text.
 - The share sheet, Save to Files and the print sheet; how the PDF looks in the iOS viewer and on paper.
 - The rating prompt (StoreKit decides if it shows).

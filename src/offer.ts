@@ -70,6 +70,25 @@ export function preselect(available: string[], onboarding: boolean): PlanType | 
   return null;
 }
 
+/**
+ * The plan whose free trial the onboarding trial screen offers: Yearly's
+ * when it has one (it leads the upgrade screen), else Weekly's, else none.
+ */
+export function trialPlan(hasTrial: { ANNUAL: boolean; WEEKLY: boolean }): PlanType | null {
+  return hasTrial.ANNUAL ? 'ANNUAL' : hasTrial.WEEKLY ? 'WEEKLY' : null;
+}
+
+/**
+ * The plan preselected on the onboarding upgrade screen. When the trial
+ * screen just offered a plan's trial, that plan, so Continue starts the
+ * trial that was offered (Weekly when only Weekly has one); otherwise the
+ * usual first plan, Yearly. The order of the rows never changes.
+ */
+export function onboardingPreselect(available: string[], trialShown: PlanType | null): PlanType | null {
+  if (trialShown && available.includes(trialShown)) return trialShown;
+  return preselect(available, true);
+}
+
 /** The row title for a plan. */
 export function planTitle(t: PlanType): string {
   return t === 'WEEKLY' ? 'Weekly' : t === 'ANNUAL' ? 'Yearly' : 'Lifetime';

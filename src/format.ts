@@ -5,7 +5,7 @@
  * moved by a clock change.
  */
 import type { DayKey } from './time.ts';
-import { addDays, atLocal, dayKeyOf, DAY } from './time.ts';
+import { addDays, atLocal, dayKeyOf, DAY, decimalHours } from './time.ts';
 
 function fmt(locale: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   try {
@@ -76,4 +76,15 @@ export function formatDayName(day: DayKey, today: DayKey, locale = 'en-US'): str
 /** The date an instant falls on, shown relative to today. */
 export function formatMomentDay(ms: number, now: number, locale = 'en-US'): string {
   return formatDayName(dayKeyOf(ms), dayKeyOf(now), locale);
+}
+
+/** A count and its word, agreeing: "1 shift", "2 shifts", "0 shifts". */
+export function countOf(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Decimal hours with the word: "1.00 hour", "8.50 hours", "0.00 hours". */
+export function decimalHoursText(min: number): string {
+  const d = decimalHours(min);
+  return `${d} ${d === '1.00' ? 'hour' : 'hours'}`;
 }

@@ -18,7 +18,7 @@ Nothing here is Barometer's or an account app's: no enamel dial, no teal, no Arc
 
 ## Renders
 
-`after/` holds the screens the brief asks for, 393x852 points at 2x, light and dark, from a throwaway web copy of the app (not in the repo): the real App.tsx, screens, kit and PDF layout on react-native-web, with the database swapped for an in-memory copy of src/db/repo.ts seeded with a made-up week (Corner Bakery at $18.50 an hour, Monday to Thursday, Dec 7 to 10, 2026, and for the Pro screens a second job, Mrs. Lee at $22.00, overtime after 8 hours a day or 40 a week at 1.5x, and pay periods twice a month), a stubbed store with $2.99 a week with 3 days free, $19.99 a year and $39.99 once (made up; real prices come from StoreKit), a drawn status bar and the clock pinned to Friday, Dec 11, 2026, 9:41 AM in New York. Haptics, Dynamic Type, VoiceOver, Face ID, the iOS switch and the share and print sheets are not visible in them.
+`after/` holds the screens the brief asks for, 393x852 points at 2x, light and dark, from a throwaway web copy of the app (not in the repo): the real App.tsx, screens, kit and PDF layout on react-native-web, with the database swapped for an in-memory copy of src/db/repo.ts seeded with a made-up week (a job called Bakery at $18.50 an hour, Monday to Thursday, Dec 7 to 10, 2026, and for the Pro screens a second job, Mrs. Lee at $22.00, overtime after 8 hours a day or 40 a week at 1.5x, and pay periods twice a month), a stubbed store with the real App Store prices, $29.99 a year, $4.99 a week with 3 days free and $59.99 once, in store state B (Yearly has no trial, the store as it is today) unless the name says A (Yearly also has 7 days free), a drawn status bar and the clock pinned to Friday, Dec 11, 2026, 9:41 AM in New York. Haptics, Dynamic Type, VoiceOver, Face ID, the iOS switch and the share and print sheets are not visible in them.
 
 1. `01-home-clocked-out`: Clock in, the last shift, this week with estimated gross
 2. `02-home-clocked-in`: the running time, Clocked in at 8:02 AM, Clock out, the unpaid break chips
@@ -33,6 +33,8 @@ Nothing here is Barometer's or an account app's: no enamel dial, no teal, no Arc
 11. `11-settings`: Settings on the free plan (locks on the Pro rows)
 12. `12` to `14`: onboarding, the three value screens; `15-trial`: the trial screen
 13. `16-week-free-past`: the upgrade screen opened by going back a week on the free plan
+14. `17-overtime`: Overtime on Pro, after 8 hours a day or 40 a week at 1.5x (screenshot 5)
+15. `18-store-A-yearly-7-days-free-*` and `18-store-B-yearly-no-trial-*`: for Brian to pick the store state. Each has `1-trial` (the first-launch trial screen), `2-upgrade-onboarding` (the upgrade screen right after it) and `3-upgrade-in-app` (opened by turning on overtime). A: the trial screen offers Yearly's 7 days and Yearly is preselected. B: the trial screen offers Weekly's 3 days and the onboarding upgrade screen preselects Weekly, so Continue starts the trial just offered; the in-app screen still opens on Yearly. The order is Yearly, Weekly, Lifetime in both. `09`, `10` and `15` are store state B.
 
 The upgrade screen is Attend's layout (bkdigitalleads-cmyk/attend main): only the headline and the feature list scroll; the plans, Continue and the legal lines are in a bar pinned outside the scroll area, Yearly first and preselected, then Weekly, then Lifetime. If the list runs past the fold the scroll bar flashes once; text in the bar grows at most 1.3 times with large Dynamic Type.
 

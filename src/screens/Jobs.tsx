@@ -6,6 +6,7 @@ import { useApp } from '../state';
 import type { Job, JobColor } from '../shifts';
 import { checkJob, JOB_COLORS, NAME_MAX } from '../shifts';
 import { formatMoney, moneyField, parseMoney } from '../pay';
+import { countOf } from '../format';
 import { canAddJob } from '../gates';
 import Glyph from '../ui/Glyph';
 import { Bar, Card, Fine, Ghost, Input, Line, Main, Press, Sheet, Swatch, Tag } from '../ui/Kit';
@@ -145,7 +146,7 @@ export function JobEditor({ job, visible, onClose }: { job: Job | null; visible:
             why={onlyJob ? 'Timesheet keeps one job. Rename this one instead.' : 'Clock out of this job first.'}
           />
         ) : null}
-        {job ? <Text style={[type.small, { color: theme.inkFaint }]}>{`${data.shifts.filter((s) => s.jobId === job.id).length} shifts`}</Text> : null}
+        {job ? <Text style={[type.small, { color: theme.inkFaint }]}>{countOf(data.shifts.filter((s) => s.jobId === job.id).length, 'shift')}</Text> : null}
       </View>
     </Sheet>
   );

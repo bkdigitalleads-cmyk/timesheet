@@ -8,7 +8,8 @@ import type { PaywallReason } from '../gates';
 import { getOffering, purchasePackage, restorePurchases, isBillingAvailable } from '../purchases';
 import { getTrialEligibleIds, trialLabel } from '../trial';
 import { cancelTrialReminder, scheduleTrialReminderIfTrial } from '../reminder';
-import { planOrder, planTitle, planTypeOf, PlanType, selectedDisclosure } from '../offer';
+import { onboardingPreselect, planOrder, planTitle, planTypeOf, PlanType, preselect, selectedDisclosure } from '../offer';
+import { trialShown } from '../onboardingTrial';
 import { TERMS_URL } from '../links';
 import Glyph, { GlyphName } from '../ui/Glyph';
 import { Main, Press, Round, useWork } from '../ui/Kit';
@@ -49,7 +50,9 @@ export const FEATURES: { glyph: GlyphName; title: string; sub: string; free?: bo
  * scroll area, so they are always on screen. If the list overflows, the
  * scroll bar flashes once. Yearly is listed first and preselected, then
  * Weekly, then Lifetime (a launch offer with Lifetime at 0 leads, as in
- * Attend). Two uses:
+ * Attend). On onboarding, when the trial screen just offered Weekly's
+ * trial (Yearly has none), Weekly is preselected instead, so Continue
+ * starts the trial that was offered; the order stays the same. Two uses:
  *  - onboarding: after the three intro screens and the trial screens; the
  *    close button appears after 3 seconds.
  *  - in the app: a second job, overtime, a past week or a pay period, a
@@ -90,7 +93,10 @@ export default function PaywallModal({ privacyUrl, onboarding = false }: { priva
       setTrialEligible(await getTrialEligibleIds(off?.availablePackages ?? []));
       const freeLifetime = off?.lifetime && off.lifetime.product.price === 0 ? off.lifetime : null;
       const pkgs = (off?.availablePackages ?? []).filter((p) => planTypeOf(p.packageType) != null);
-      const first = planOrder(onboarding).map((t) => pkgs.find((p) => p.packageType === t)).find(Boolean) ?? null;
+      // Onboarding: the plan whose trial the trial screen just offered, else Yearly. In the app: Yearly.
+      const types = pkgs.map((p) => p.packageType);
+      const pick = onboarding ? onboardingPreselect(types, trialShown()) : preselect(types, false);
+      const first = pkgs.find((p) => p.packageType === pick) ?? null;
       setSelected(freeLifetime ?? first);
       setLoading(false);
     })();

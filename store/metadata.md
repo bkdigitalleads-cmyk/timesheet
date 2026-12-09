@@ -102,11 +102,11 @@ Permissions: Face ID, asked only when the person turns on the lock in Settings (
 
 ## Pricing and RevenueCat
 - Subscription group "Timesheet Pro".
-- `ts_pro_yearly`: auto-renewing yearly. RevenueCat package `$rc_annual`. Listed first and preselected on both upgrade screens.
+- `ts_pro_yearly`: auto-renewing yearly. RevenueCat package `$rc_annual`. Listed first on both upgrade screens and preselected, except right after the first-launch trial screen offered the Weekly trial (then Weekly is preselected).
 - `ts_pro_weekly`: auto-renewing weekly. RevenueCat package `$rc_weekly`.
 - `ts_pro_lifetime`: non-consumable, one time. RevenueCat package `$rc_lifetime`.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages.
-- The three products exist in App Store Connect (Dec 9, 2026). Prices and any free trial are set there; the app always shows the price and trial text StoreKit returns through RevenueCat. A free trial shows on whichever plan has one. The design renders use made-up prices ($19.99 a year, $2.99 a week with 3 days free, $39.99 once).
+- The three products exist in App Store Connect (Dec 9, 2026). Prices and any free trial are set there; the app always shows the price and trial text StoreKit returns through RevenueCat. A free trial shows on whichever plan has one. Today Weekly has a 3 day free trial and Yearly none; on first launch the trial screen then offers Weekly's trial and the upgrade screen after it preselects Weekly, so Continue starts that trial (with a Yearly trial, Yearly's is offered and Yearly is preselected). The design renders use the real prices: $29.99 a year, $4.99 a week with 3 days free, $59.99 once, in both store states (docs/design/after/18-store-*).
 
 ## App Review contact and support
 - Support URL: https://bkdigitalleads-cmyk.github.io/timesheet/support.html
