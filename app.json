@@ -1,26 +1,26 @@
 {
   "expo": {
-    "name": "Barometer",
-    "slug": "barometer",
-    "scheme": "barometer",
+    "name": "Timesheet",
+    "slug": "timesheet",
+    "scheme": "timesheet",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#ECEEEA",
+    "backgroundColor": "#F4F1EA",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.bwk.barometer",
-      "buildNumber": "2",
+      "bundleIdentifier": "com.bwk.timesheet",
+      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "LSApplicationCategoryType": "public.app-category.weather"
+        "LSApplicationCategoryType": "public.app-category.productivity"
       }
     },
     "android": {
-      "package": "com.bwk.barometer",
+      "package": "com.bwk.timesheet",
       "adaptiveIcon": {
-        "backgroundColor": "#ECEEEA",
+        "backgroundColor": "#F4F1EA",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -33,19 +33,9 @@
       "expo-sqlite",
       "expo-localization",
       [
-        "expo-sensors",
+        "expo-local-authentication",
         {
-          "motionPermission": "Barometer reads the air pressure sensor in your iPhone to show the pressure, your elevation and how they change."
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Only on the Altimeter tab, when you tap Use my location, to get a starting elevation. Your location stays on this iPhone.",
-          "locationAlwaysAndWhenInUsePermission": false,
-          "locationAlwaysPermission": false,
-          "motionUsagePermission": "Barometer reads the air pressure sensor in your iPhone to show the pressure, your elevation and how they change.",
-          "isIosBackgroundLocationEnabled": false
+          "faceIDPermission": "Timesheet uses Face ID only when you turn on the lock in Settings, so only you can open your hours."
         }
       ],
       [
@@ -54,20 +44,19 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#ECEEEA",
+          "backgroundColor": "#F4F1EA",
           "dark": {
             "image": "./assets/splash-icon-dark.png",
-            "backgroundColor": "#0A0F12"
+            "backgroundColor": "#12100D"
           }
         }
       ],
-      "./plugins/withBackgroundReadings",
       "./plugins/withoutPushEntitlement"
     ],
     "extra": {
-      "revenueCatApiKeyIos": "appl_vsUTOQSBmWxAOEuwbshqWvuMqdC",
+      "revenueCatApiKeyIos": "TODO_COWORK_REVENUECAT_IOS_KEY",
       "eas": {
-        "projectId": "e34c37bf-76bb-4de5-a5da-1c98131c247e"
+        "projectId": "TODO_COWORK_EAS_PROJECT_ID"
       }
     },
     "owner": "bkdeveloper123"

@@ -1,52 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
-import { useTheme, radius, space, tabular, type, Theme } from '../theme';
+import { useTheme, radius, space, type, monoMedium } from '../theme';
 import { useApp } from '../state';
 import type { PaywallReason } from '../gates';
 import { getOffering, purchasePackage, restorePurchases, isBillingAvailable } from '../purchases';
 import { getTrialEligibleIds, trialLabel } from '../trial';
 import { cancelTrialReminder, scheduleTrialReminderIfTrial } from '../reminder';
-import { disclosureText, planOrder, planTitle, planTypeOf, preselect, PlanType } from '../offer';
+import { planOrder, planTitle, planTypeOf, PlanType, selectedDisclosure } from '../offer';
 import { TERMS_URL } from '../links';
-import Glyph from '../ui/Glyph';
-import { Action, Tap, Knob } from '../ui/Kit';
+import Glyph, { GlyphName } from '../ui/Glyph';
+import { Main, Press, Round, useWork } from '../ui/Kit';
 import { MODAL_ANIMATION } from '../ui/motion';
 
-/** On the first-launch paywall the close button appears after this delay. */
+/** On the first-launch upgrade screen the close button appears after this delay. */
 const ONBOARDING_CLOSE_DELAY_MS = 3000;
 
-/** The headline and one line, by why the paywall opened. */
-const REASON: Record<PaywallReason, { title: string; line: string }> = {
-  range: { title: 'See the last week and month.', line: 'The 7 day and 30 day charts, from every reading kept on this iPhone.' },
-  alert: { title: 'A heads-up on a big change.', line: 'An alert when the pressure rises or falls by the amount you choose within three hours.' },
-  note: { title: 'Tag every moment.', line: 'As many notes as you like, each on the chart with the pressure and trend at that moment.' },
-  export: { title: 'Take the chart with you.', line: 'A one-page PDF chart and a CSV of every reading and note, to share or print.' },
-  calibrate: { title: 'Set your own elevation.', line: 'Type the elevation where you are for sea level pressure, no location needed.' },
-  dial: { title: 'Choose your dial.', line: 'Marine and Plain dials, for a boat, a wall or a desk.' },
-  pro: { title: 'Barometer Pro.', line: 'The week and month charts, change alerts, notes on the chart, PDF and CSV export, your own elevation and the dial styles.' },
+/** Text in the pinned bar grows at most this much with large Dynamic Type, so the bar never pushes Continue off screen. */
+export const BAR_TEXT_SCALE = 1.3;
+
+/** The headline and one line, by why the upgrade screen opened. */
+export const REASON: Record<PaywallReason, { title: string; line: string }> = {
+  job: { title: 'Track every job you work.', line: 'Each job with its own hourly rate, color and totals.' },
+  overtime: { title: 'Count your overtime.', line: 'After 8 hours in a day, 40 in a week, or both, at the rate you choose.' },
+  past: { title: 'Look back at any week.', line: 'Every earlier week and pay period, with its hours and estimated pay.' },
+  period: { title: 'Match your pay period.', line: 'Every two weeks, twice a month or every month, from your own start day.' },
+  pdf: { title: 'Hand in every timesheet.', line: 'A clean PDF timesheet for any job and period, as often as you need one.' },
+  csv: { title: 'Your hours in a spreadsheet.', line: 'A CSV of any job and period, ready to open in a spreadsheet.' },
+  lock: { title: 'Keep your hours private.', line: 'Face ID each time Timesheet opens.' },
+  pro: { title: 'Timesheet Pro.', line: 'More jobs, overtime, pay periods, past weeks and every export.' },
 };
 
+/** The word "free" sits next to what stays free. */
+export const FEATURES: { glyph: GlyphName; title: string; sub: string; free?: boolean }[] = [
+  { glyph: 'clock', title: 'Clock in and out', sub: 'One tap, a shift by hand, and this week’s hours and pay.', free: true },
+  { glyph: 'job', title: 'More jobs', sub: 'Each with its own rate and color.' },
+  { glyph: 'overtime', title: 'Overtime', sub: 'Daily, weekly or both, at your multiplier.' },
+  { glyph: 'calendar', title: 'Pay periods and past weeks', sub: 'Weekly, every two weeks, twice a month or monthly.' },
+  { glyph: 'file', title: 'Every PDF and CSV', sub: 'A timesheet for any job and period.' },
+  { glyph: 'lock', title: 'Face ID lock', sub: 'Your hours stay your business.' },
+];
+
 /**
- * Two paywalls in one component (the engine's, from Cash Counter, Estimate
- * Maker, Signature Maker 1.0.2 and Odo 1.0.6), with three rows:
- * baro_pro_weekly ($rc_weekly, with the free trial), baro_pro_yearly
- * ($rc_annual) and baro_pro_lifetime ($rc_lifetime, one-time).
- *  - onboarding: after the three intro screens, notifications, and the
- *    trial and reminder screens. Trial wording only when this Apple ID can
- *    get the trial; the close button appears after 3 seconds.
- *  - in-app (a locked chart range, turning on the alert, a second note,
- *    export, a typed elevation, a dial style, or Settings): no trial
- *    advertised in the headline.
- * Weekly is listed first and preselected on both. Prices and trial lengths
- * always come from StoreKit. Restore on both.
+ * The upgrade screen, in Attend's layout (bkdigitalleads-cmyk/attend
+ * main): only the headline and the feature list scroll; the plans, the
+ * Continue button and the legal lines sit in a bar pinned outside the
+ * scroll area, so they are always on screen. If the list overflows, the
+ * scroll bar flashes once. Yearly is listed first and preselected, then
+ * Weekly, then Lifetime (a launch offer with Lifetime at 0 leads, as in
+ * Attend). Two uses:
+ *  - onboarding: after the three intro screens and the trial screens; the
+ *    close button appears after 3 seconds.
+ *  - in the app: a second job, overtime, a past week or a pay period, a
+ *    second PDF, any CSV, the lock, or Settings.
+ * Prices and trial lengths always come from StoreKit. Restore on both.
  */
-export default function PaywallModal({ privacyUrl, onboarding = false, hero }: { privacyUrl: string; onboarding?: boolean; hero?: React.ReactNode }) {
+export default function PaywallModal({ privacyUrl, onboarding = false }: { privacyUrl: string; onboarding?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const compact = height < 760;
+  const compact = height < 700;
+  const scrollRef = useRef<ScrollView>(null);
+  const [scrollBox, setScrollBox] = useState({ view: 0, content: 0 });
   const { paywall, hidePaywall, setIsPro } = useApp();
   const visible = paywall != null;
   const reason: PaywallReason = onboarding ? 'pro' : paywall ?? 'pro';
@@ -54,7 +70,7 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
   const [selected, setSelected] = useState<PurchasesPackage | null>(null);
   const [trialEligible, setTrialEligible] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-  const [purchasing, setPurchasing] = useState(false);
+  const [buyState, runBuy] = useWork();
   const [restoring, setRestoring] = useState(false);
   const [canClose, setCanClose] = useState(!onboarding);
 
@@ -72,36 +88,43 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
       const off = await getOffering();
       setOffering(off);
       setTrialEligible(await getTrialEligibleIds(off?.availablePackages ?? []));
+      const freeLifetime = off?.lifetime && off.lifetime.product.price === 0 ? off.lifetime : null;
       const pkgs = (off?.availablePackages ?? []).filter((p) => planTypeOf(p.packageType) != null);
-      const pick = preselect(pkgs.map((p) => p.packageType), onboarding);
-      setSelected(pkgs.find((p) => p.packageType === pick) ?? null);
+      const first = planOrder(onboarding).map((t) => pkgs.find((p) => p.packageType === t)).find(Boolean) ?? null;
+      setSelected(freeLifetime ?? first);
       setLoading(false);
     })();
   }, [visible, onboarding]);
 
+  const overflows = scrollBox.view > 0 && scrollBox.content > scrollBox.view + 1;
+  useEffect(() => {
+    if (!visible || loading || !overflows) return;
+    const t = setTimeout(() => scrollRef.current?.flashScrollIndicators(), 500);
+    return () => clearTimeout(t);
+  }, [visible, loading, overflows]);
+
   const close = () => {
-    if (canClose) hidePaywall();
+    if (canClose && buyState !== 'busy') hidePaywall();
   };
 
-  const buy = async () => {
-    if (!selected) return;
-    setPurchasing(true);
-    const res = await purchasePackage(selected);
-    setPurchasing(false);
-    if (res.ok && res.isPro) {
-      setIsPro(true);
-      hidePaywall();
-      const reminded = await scheduleTrialReminderIfTrial();
-      // On the onboarding paywall the app opening with Pro on says the rest.
-      if (!onboarding) {
-        Alert.alert('Pro is on', `The week and month charts, alerts, notes and export are yours.${reminded ? ' You will get a reminder the day before the trial ends.' : ''}`);
+  const buy = () =>
+    runBuy(async () => {
+      if (!selected) return false;
+      const res = await purchasePackage(selected);
+      if (res.ok && res.isPro) {
+        setIsPro(true);
+        const reminded = await scheduleTrialReminderIfTrial();
+        // A moment for the check mark, then the app.
+        setTimeout(() => {
+          hidePaywall();
+          if (!onboarding) Alert.alert('Pro is on', `More jobs, overtime, pay periods, past weeks and every export are yours.${reminded ? ' You will get a reminder the day before the trial ends.' : ''}`);
+        }, 700);
+        return true;
       }
-    } else if (res.ok) {
-      Alert.alert('Paid, but Pro is not showing', 'The App Store can lag a minute. Tap Restore purchases in a moment and it turns on.');
-    } else if (!res.userCancelled && res.error) {
-      Alert.alert('The purchase did not go through', res.error);
-    }
-  };
+      if (res.ok) Alert.alert('Paid, but Pro is not showing', 'The App Store can lag a minute. Tap Restore purchases in a moment and it turns on.');
+      else if (!res.userCancelled && res.error) Alert.alert('The purchase did not go through', res.error);
+      return false;
+    });
 
   const onRestore = async () => {
     if (restoring) return;
@@ -112,112 +135,177 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
     if (res.ok && res.isPro) {
       setIsPro(true);
       hidePaywall();
-      Alert.alert('Pro is back on', 'The week and month charts, alerts, notes and export are open again.');
+      Alert.alert('Pro is back on', 'More jobs, overtime, pay periods, past weeks and every export are open again.');
     } else if (res.ok) {
-      Alert.alert('Nothing to restore', 'This Apple ID has no Barometer Pro purchase.');
+      Alert.alert('Nothing to restore', 'This Apple ID has no Timesheet Pro purchase.');
     } else {
       Alert.alert('Restore did not work', res.error ?? 'Try once more.');
     }
   };
 
+  const lifetimeFree = (offering?.lifetime?.product.price ?? 1) === 0;
   const order = planOrder(onboarding);
-  const packages = [...(offering?.availablePackages ?? [])]
-    .filter((p) => planTypeOf(p.packageType) != null)
-    .sort((a, b) => order.indexOf(a.packageType as PlanType) - order.indexOf(b.packageType as PlanType));
+  const rank = (p: PurchasesPackage) => (p.packageType === 'LIFETIME' && lifetimeFree ? -1 : order.indexOf(p.packageType as PlanType));
+  const packages = [...(offering?.availablePackages ?? [])].filter((p) => planTypeOf(p.packageType) != null).sort((a, b) => rank(a) - rank(b));
   const weeklyPkg = packages.find((p) => p.packageType === 'WEEKLY');
   const yearlyPkg = packages.find((p) => p.packageType === 'ANNUAL');
-  const lifetimePkg = packages.find((p) => p.packageType === 'LIFETIME');
-  const weeklyTrial = trialLabel(weeklyPkg, trialEligible);
-  const shownTrial = onboarding ? weeklyTrial : null;
+  const selectedTrial = selected ? trialLabel(selected, trialEligible) : null;
+  const selectedType = selected ? planTypeOf(selected.packageType) : null;
 
   const money = (n: number, cur?: string) => n.toLocaleString(undefined, { style: 'currency', currency: cur ?? 'USD' });
-  const yearlyPerWeek = yearlyPkg?.product.price ? `${money(yearlyPkg.product.price / 52, yearlyPkg.product.currencyCode)} a week` : null;
-
-  const disclosure = disclosureText({ weekly: weeklyPkg?.product.priceString, yearly: yearlyPkg?.product.priceString, lifetime: lifetimePkg?.product.priceString, trial: weeklyTrial });
+  const yearlyPerWeek = yearlyPkg?.product.price ? `About ${money(yearlyPkg.product.price / 52, yearlyPkg.product.currencyCode)} a week` : null;
+  const weeklyPerYear = weeklyPkg?.product.price ? `${money(weeklyPkg.product.price * 52, weeklyPkg.product.currencyCode)}/yr if kept all year` : null;
 
   const copy = REASON[reason];
-  const headline = shownTrial ? `${copy.title} ${shownTrial[0].toUpperCase()}${shownTrial.slice(1)} first.` : copy.title;
+  const sub = lifetimeFree ? 'Launch offer: Pro is free right now. Get it once and keep it.' : `${selectedTrial ? `Start with ${selectedTrial}. ` : ''}${copy.line}`;
+  const disclosure = selectedDisclosure(selectedType, selected?.product.priceString ?? null, selectedTrial, lifetimeFree);
 
   return (
     <Modal visible={visible} animationType={MODAL_ANIMATION} presentationStyle="fullScreen" onRequestClose={close}>
       <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.scroll}
+          onLayout={(e) => {
+            const view = e.nativeEvent.layout.height;
+            setScrollBox((b) => (b.view === view ? b : { ...b, view }));
+          }}
+          onContentSizeChange={(_w, content) => setScrollBox((b) => (b.content === content ? b : { ...b, content }))}
+        >
           {/* Holds its space while hidden so nothing jumps when the close button appears. */}
           <View style={[styles.closeRow, { opacity: canClose ? 1 : 0 }]} accessibilityElementsHidden={!canClose} importantForAccessibility={canClose ? 'auto' : 'no-hide-descendants'}>
-            <Knob theme={theme} glyph="close" label="Close" onPress={close} disabled={!canClose} color={theme.inkSoft} />
+            <Round theme={theme} glyph="close" label="Close" onPress={close} disabled={!canClose} color={theme.inkSoft} />
           </View>
 
-          {hero ? <View style={styles.pad}>{hero}</View> : null}
-          <Text style={[type.title, styles.pad, compact ? { marginTop: space.m } : { marginTop: space.l }, { color: theme.ink }]} accessibilityRole="header">
-            {headline}
+          <Text style={[type.title, compact && { fontSize: 26, lineHeight: 31 }, { color: theme.ink }]} accessibilityRole="header">
+            {copy.title}
           </Text>
-          <Text style={[type.body, styles.pad, styles.line, { color: theme.inkSoft }]}>{copy.line}</Text>
-          <Text style={[type.body, styles.pad, styles.line, { color: theme.inkSoft }]}>The live barometer, the altimeter and the last 24 hours stay free. Every reading stays on your iPhone.</Text>
+          <Text style={[type.body, styles.sub, { color: theme.inkSoft }]}>{sub}</Text>
 
+          <View style={[styles.features, compact && { gap: space.s }]}>
+            {FEATURES.map((f) => (
+              <View key={f.title} style={styles.feature} accessible accessibilityLabel={`${f.title}${f.free ? ', free' : ''}. ${f.sub}`}>
+                <View style={[styles.featureMark, { backgroundColor: theme.card, borderColor: theme.edge }]}>
+                  <Glyph name={f.glyph} size={20} color={theme.ink} weight={2} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.featureTitleRow}>
+                    <Text style={[type.strong, { color: theme.ink, fontSize: 16 }]}>{f.title}</Text>
+                    {f.free ? (
+                      <View style={[styles.freeTag, { borderColor: theme.ink }]}>
+                        <Text style={[type.label, { color: theme.ink, fontSize: 10, lineHeight: 13 }]}>Free</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {!compact ? <Text style={[type.small, { color: theme.inkSoft }]}>{f.sub}</Text> : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+
+        {/*
+          Pinned bar: the plans, Continue, then the App Review guideline
+          3.1.2(c) lines (title, length, price and working Terms of Use (EULA)
+          and Privacy Policy links). Outside the ScrollView on purpose, so the
+          plans and the button are always on screen; the legal lines render
+          even with no products.
+        */}
+        <View style={[styles.bottom, { borderTopColor: theme.rule, backgroundColor: theme.bg, paddingBottom: Math.max(insets.bottom, space.m) }]}>
           {loading ? (
             <ActivityIndicator style={{ marginVertical: space.xl }} color={theme.inkSoft} />
           ) : packages.length === 0 || !isBillingAvailable() ? (
-            <Text style={[type.body, styles.unavailable, { color: theme.inkSoft }]}>The App Store did not answer. Try again in a minute.</Text>
+            <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[type.body, styles.unavailable, { color: theme.inkSoft }]}>
+              The App Store did not answer. Try again in a minute.
+            </Text>
           ) : (
-            <View style={[styles.plans, compact && { marginTop: space.l }, { backgroundColor: theme.face, borderColor: theme.edge }]} accessibilityRole="radiogroup">
-              {packages.map((p, i) => {
+            <View style={styles.plans} accessibilityRole="radiogroup">
+              {packages.map((p) => {
                 const t = p.packageType as PlanType;
                 const on = selected?.identifier === p.identifier;
-                const title = planTitle(t);
+                const trial = trialLabel(p, trialEligible);
                 const line =
                   t === 'ANNUAL'
-                    ? `${p.product.priceString} a year${yearlyPerWeek ? `, ${yearlyPerWeek}` : ''}`
-                    : t === 'LIFETIME'
-                      ? `${p.product.priceString} once, yours to keep`
-                      : weeklyTrial
-                        ? `${weeklyTrial}, then ${p.product.priceString} a week`
-                        : `${p.product.priceString} a week`;
+                    ? trial
+                      ? `${trial}, then ${p.product.priceString}/year`
+                      : `${p.product.priceString}/year`
+                    : t === 'WEEKLY'
+                      ? trial
+                        ? `${trial}, then ${p.product.priceString}/week`
+                        : `${p.product.priceString}/week`
+                      : lifetimeFree
+                        ? 'Free right now, keep it for good'
+                        : 'Pay once, keep it for good';
+                const equiv = t === 'ANNUAL' ? yearlyPerWeek : t === 'WEEKLY' ? weeklyPerYear : null;
+                const tag = lifetimeFree ? (t === 'LIFETIME' ? 'Launch offer' : null) : t === 'ANNUAL' ? 'Best value' : null;
                 return (
-                  <Tap
+                  <Press
                     key={p.identifier}
                     onPress={() => setSelected(p)}
-                    style={[styles.plan, compact && styles.planCompact, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.rule }, on && { backgroundColor: theme.raised }]}
-                    pressedStyle={{ backgroundColor: theme.raised }}
+                    style={[styles.plan, { borderColor: on ? theme.ink : theme.rule, backgroundColor: on ? theme.card : theme.well, borderWidth: on ? 2 : 1 }]}
+                    pressedStyle={{ opacity: 0.8 }}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${title}, ${line}`}
+                    accessibilityLabel={`${planTitle(t)}, ${line}${equiv ? `, ${equiv}` : ''}`}
                   >
-                    <Radio theme={theme} on={on} />
+                    <View style={[styles.radio, { borderColor: on ? theme.ink : theme.inkFaint }]}>{on ? <View style={[styles.radioDot, { backgroundColor: theme.ink }]} /> : null}</View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[type.strong, { color: theme.ink }]}>{title}</Text>
-                      <Text style={[type.small, { color: theme.inkSoft }]}>{line}</Text>
+                      <View style={styles.planTitleRow}>
+                        <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[type.strong, { color: theme.ink, fontSize: 16 }]}>
+                          {planTitle(t)}
+                        </Text>
+                        {tag ? (
+                          <View style={[styles.tag, { backgroundColor: theme.accent }]}>
+                            <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[type.label, { color: theme.onAccent, fontSize: 9, lineHeight: 12 }]}>
+                              {tag}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.planLine, { color: theme.inkSoft }]}>
+                        {line}
+                      </Text>
+                      {equiv ? (
+                        <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.planEquiv, { color: theme.inkFaint }]}>
+                          {equiv}
+                        </Text>
+                      ) : null}
                     </View>
-                    <Text style={[type.strong, { color: theme.ink }, tabular]}>{p.product.priceString}</Text>
-                  </Tap>
+                    <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.planPrice, monoMedium, { color: theme.ink }]}>
+                      {t === 'LIFETIME' && lifetimeFree ? 'Free' : p.product.priceString}
+                    </Text>
+                  </Press>
                 );
               })}
+              {/* The button says Continue, never Subscribe. */}
+              <Main
+                theme={theme}
+                label={lifetimeFree && selectedType === 'LIFETIME' ? 'Get Pro free' : selectedTrial ? `Continue with ${selectedTrial}` : 'Continue'}
+                doneLabel="Pro is on"
+                state={buyState}
+                onPress={buy}
+                disabled={!selected}
+                why="Choose a plan first."
+              />
+              {selectedType === 'LIFETIME' ? (
+                <CheckLine color={theme.ink} text={lifetimeFree ? 'Free, no subscription, yours for good' : 'One-time purchase, no subscription'} />
+              ) : selectedTrial ? (
+                <CheckLine color={theme.ink} text="No payment now" />
+              ) : null}
             </View>
           )}
-        </ScrollView>
-
-        <View style={[styles.bottom, { borderTopColor: theme.edge, paddingBottom: Math.max(insets.bottom, space.m) }]}>
-          {/* The button says Continue, never Subscribe. */}
-          <Action theme={theme} label={purchasing ? 'One moment' : 'Continue'} onPress={buy} disabled={purchasing || !selected || loading} />
-          {selected && trialLabel(selected, trialEligible) ? (
-            <View style={styles.checkLine}>
-              <Glyph name="check" size={18} color={theme.ink} weight={2.2} />
-              <Text style={[type.strong, { color: theme.ink }]}>No payment now</Text>
-            </View>
-          ) : null}
-          {/*
-            App Review guideline 3.1.2(c): title, length, price and functional
-            Terms of Use (EULA) + Privacy Policy links live in the app itself,
-            visible without scrolling and rendered even with no products.
-          */}
-          <Text style={[styles.legalText, { color: theme.inkFaint }]}>Barometer Pro. {disclosure}</Text>
+          <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.legalText, { color: theme.inkSoft }]}>
+            Timesheet Pro. {disclosure}
+          </Text>
           <View style={styles.legalLinks}>
-            <Text style={[styles.legalLink, { color: theme.inkSoft }]} onPress={onRestore} accessibilityRole="button">
+            <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.legalLink, { color: theme.ink }]} onPress={onRestore} accessibilityRole="button">
               {restoring ? 'Restoring' : 'Restore purchases'}
             </Text>
-            <Text style={[styles.legalLink, { color: theme.inkSoft }]} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">
+            <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.legalLink, { color: theme.ink }]} onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">
               Terms of Use (EULA)
             </Text>
-            <Text style={[styles.legalLink, { color: theme.inkSoft }]} onPress={() => Linking.openURL(privacyUrl)} accessibilityRole="link">
+            <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[styles.legalLink, { color: theme.ink }]} onPress={() => Linking.openURL(privacyUrl)} accessibilityRole="link">
               Privacy Policy
             </Text>
           </View>
@@ -227,29 +315,40 @@ export default function PaywallModal({ privacyUrl, onboarding = false, hero }: {
   );
 }
 
-function Radio({ theme, on }: { theme: Theme; on: boolean }) {
+function CheckLine({ color, text }: { color: string; text: string }) {
   return (
-    <View style={[styles.radio, { borderColor: on ? theme.ink : theme.inkFaint }]}>
-      {on && <View style={[styles.radioDot, { backgroundColor: theme.ink }]} />}
+    <View style={styles.checkLine}>
+      <Glyph name="check" size={16} color={color} weight={2.4} />
+      <Text maxFontSizeMultiplier={BAR_TEXT_SCALE} style={[type.strong, { color, fontSize: 14 }]}>
+        {text}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scroll: { paddingBottom: space.xl },
-  closeRow: { alignItems: 'flex-end', paddingHorizontal: space.s, paddingTop: space.xs },
-  pad: { paddingHorizontal: space.xl },
-  line: { marginTop: space.s },
-  plans: { marginTop: space.xl, marginHorizontal: space.l, borderRadius: radius.plate, borderWidth: 1, overflow: 'hidden' },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 64, paddingHorizontal: space.l, paddingVertical: space.m },
-  planCompact: { minHeight: 60, paddingVertical: space.s },
-  radio: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: radius.pill },
-  unavailable: { textAlign: 'center', marginVertical: space.xl, paddingHorizontal: space.xl },
+  scroll: { paddingHorizontal: space.xl, paddingBottom: space.l },
+  closeRow: { alignItems: 'flex-end', marginRight: -space.m, paddingTop: space.xs },
+  sub: { marginTop: space.s, marginBottom: space.l },
+  features: { gap: space.m },
+  feature: { flexDirection: 'row', gap: space.m, alignItems: 'center' },
+  featureMark: { width: 40, height: 40, borderRadius: radius.small, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  featureTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  freeTag: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  plans: { gap: space.s },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderRadius: radius.small + 2, paddingHorizontal: space.m, paddingVertical: 9, minHeight: 56 },
+  planTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  planLine: { fontSize: 13, fontWeight: '600', marginTop: 1 },
+  planEquiv: { fontSize: 12, marginTop: 1 },
+  planPrice: { fontSize: 17 },
+  tag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
+  unavailable: { textAlign: 'center', marginVertical: space.m },
   bottom: { borderTopWidth: 1, paddingHorizontal: space.l, paddingTop: space.m, gap: space.s },
-  checkLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
+  checkLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
   legalText: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
-  legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.m },
+  legalLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.l },
   legalLink: { fontSize: 12, fontWeight: '600', textDecorationLine: 'underline', paddingVertical: space.xs },
 });

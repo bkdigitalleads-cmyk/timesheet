@@ -6,23 +6,24 @@ export type { ReviewTrigger } from './rules';
 
 /**
  * The App Store rating ask, at a moment the person just got something: a
- * launch on a later day once a full day of history exists, or the first
- * export (rules.ts). At most one prompt per launch, each trigger once
- * ever, and StoreKit still decides whether the prompt is shown (it caps it
- * at 3 a year). The decisions are pure functions in rules.ts, checked by
- * `npm test`. Same engine as Cash Counter, Estimate Maker and Odo 1.0.6.
+ * launch on a later day once five shifts are saved, or the first export
+ * (rules.ts). At most one prompt per launch, each trigger once ever, never
+ * while a shift is running, and StoreKit still decides whether the prompt
+ * is shown (it caps it at 3 a year). The decisions are pure functions in
+ * rules.ts, checked by `npm test`. Same engine as Barometer, Cash Counter,
+ * Estimate Maker and Odo 1.0.6, with the running-shift guard added.
  */
 const triggerKey = (t: ReviewTrigger) => `review.${t}`;
 
 let launchState: 'idle' | 'checking' | 'asked' = 'idle';
 
-export async function maybeRequestReview(trigger: ReviewTrigger): Promise<void> {
-  if (launchState !== 'idle') return;
+export async function maybeRequestReview(trigger: ReviewTrigger, running: boolean): Promise<void> {
+  if (launchState !== 'idle' || running) return;
   launchState = 'checking';
   try {
     const used = (await kvGet(triggerKey(trigger))) != null;
     const storeCanAsk = await StoreReview.hasAction();
-    if (!shouldAsk({ askedThisLaunch: false, triggerUsed: used, storeCanAsk })) return;
+    if (!shouldAsk({ askedThisLaunch: false, triggerUsed: used, running, storeCanAsk })) return;
     await kvSet(triggerKey(trigger), '1');
     launchState = 'asked';
     setTimeout(() => {

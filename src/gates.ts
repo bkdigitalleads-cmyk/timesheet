@@ -1,79 +1,71 @@
 /**
  * What is free and what is Pro, as pure functions checked by `npm test`.
  *
- * Free forever: the live barometer, the altimeter, every unit, sea level
- * pressure from the phone's own elevation (location), and the last 24
- * hours of history (the 3 hour and 24 hour charts). One note, to try it.
+ * Free forever: one job, clocking in and out, adding and editing shifts by
+ * hand, this week's hours and pay, the quick time card calculator, and
+ * the first PDF timesheet.
  *
- * Pro: the 7 and 30 day charts, the pressure change alert, notes on the
- * chart (any number), CSV and PDF export, sea level calibration by a typed
- * elevation, and the dial styles.
+ * Pro: more jobs, overtime rules, pay periods (every two weeks, twice a
+ * month, monthly) and past weeks and periods, every PDF after the first,
+ * all CSV export, and the Face ID lock.
  *
- * Nobody loses anything: every reading is stored on both plans and older
- * ones show again with Pro; notes made with Pro stay in the list.
+ * Nobody loses anything: every shift is kept on both plans. If Pro ends,
+ * jobs already made keep working, older weeks come back with Pro, and the
+ * overtime and pay period settings are kept for when it does.
  */
-import type { RangeId } from './chart.ts';
-import { DAY } from './readings.ts';
+import type { OvertimeRules } from './pay.ts';
+import type { PeriodRule } from './periods.ts';
 
-/** Why the in-app paywall opened. */
-export type PaywallReason = 'range' | 'alert' | 'note' | 'export' | 'calibrate' | 'dial' | 'pro';
+/** Why the in-app upgrade screen opened. */
+export type PaywallReason = 'job' | 'overtime' | 'past' | 'period' | 'pdf' | 'csv' | 'lock' | 'pro';
 
-export const FREE_RANGES: RangeId[] = ['3h', '24h'];
-/** Notes on the free plan (the second opens the paywall). */
-export const FREE_NOTES = 1;
-/** How far back the free plan shows history. */
-export const FREE_HISTORY_MS = DAY;
+export const FREE_JOBS = 1;
+export const FREE_PDFS = 1;
 
-export function rangeAllowed(isPro: boolean, r: RangeId): boolean {
-  return isPro || FREE_RANGES.includes(r);
+/** Adding a job: the first is free, the second opens the upgrade screen. */
+export function canAddJob(isPro: boolean, jobCount: number): boolean {
+  return isPro || jobCount < FREE_JOBS;
 }
 
-/** The earliest moment History shows (readings, notes in the list, export). */
-export function historyStart(isPro: boolean, now: number): number {
-  return isPro ? -Infinity : now - FREE_HISTORY_MS;
-}
-
-/** Adding a note: free for the first, then Pro. */
-export function canAddNote(isPro: boolean, noteCount: number): boolean {
-  return isPro || noteCount < FREE_NOTES;
-}
-
-export function canAlert(isPro: boolean): boolean {
+/** Turning on overtime rules. */
+export function canOvertime(isPro: boolean): boolean {
   return isPro;
 }
 
-export function canExport(isPro: boolean): boolean {
+/** The overtime rules in force: none unless on and Pro. Turning Pro off pauses them without losing the setting. */
+export function overtimeInUse(isPro: boolean, on: boolean, rules: OvertimeRules): OvertimeRules | null {
+  return isPro && on ? rules : null;
+}
+
+/** Pay periods other than the week. */
+export function canPayPeriods(isPro: boolean): boolean {
   return isPro;
 }
 
-export function canTypeElevation(isPro: boolean): boolean {
+/** The period rule in force: the person's own with Pro, else the week from their week start. */
+export function periodInUse(isPro: boolean, rule: PeriodRule, weekStart: number): PeriodRule {
+  return isPro ? rule : { kind: 'weekly', weekStart };
+}
+
+/** Opening a week or period: the current one is free, any other is Pro. `offset` 0 is the current one, -1 the one before. */
+export function canOpenPeriod(isPro: boolean, offset: number): boolean {
+  return isPro || offset === 0;
+}
+
+/** A PDF timesheet: the first is free, then Pro. */
+export function canPdf(isPro: boolean, pdfsMade: number): boolean {
+  return isPro || pdfsMade < FREE_PDFS;
+}
+
+export function canCsv(isPro: boolean): boolean {
   return isPro;
 }
 
-export type DialStyle = 'classic' | 'marine' | 'plain';
-export const DIAL_STYLES: { id: DialStyle; label: string; line: string }[] = [
-  { id: 'classic', label: 'Classic', line: 'Light face, fine scale' },
-  { id: 'marine', label: 'Marine', line: 'Dark face, bold scale, for a boat or a wall' },
-  { id: 'plain', label: 'Plain', line: 'The ring and the needle only' },
-];
-export const FREE_DIAL: DialStyle = 'classic';
-
-export function dialAllowed(isPro: boolean, d: DialStyle): boolean {
-  return isPro || d === FREE_DIAL;
+export function canLock(isPro: boolean): boolean {
+  return isPro;
 }
 
-/** The dial shown: a Pro style falls back to Classic when Pro ends, and comes back with it. */
-export function shownDial(isPro: boolean, chosen: DialStyle): DialStyle {
-  return dialAllowed(isPro, chosen) ? chosen : FREE_DIAL;
-}
-
-/** Whether the alert actually runs: on, and Pro. Turning Pro off pauses it without losing the setting. */
-export function alertActive(isPro: boolean, enabled: boolean): boolean {
-  return isPro && enabled;
-}
-
-/** A typed elevation counts only with Pro; without it, the location fix (if any) is used. */
-export function elevationInUse<T extends { source: string }>(isPro: boolean, typed: T | null, located: T | null): T | null {
-  if (typed && canTypeElevation(isPro)) return typed;
-  return located;
+/** The lock is in force only with Pro, so nobody is locked out of their hours after Pro ends. */
+export function lockInUse(isPro: boolean, on: boolean): boolean {
+  return isPro && on;
 }

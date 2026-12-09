@@ -4,60 +4,48 @@
  * default, so an old or damaged value never stops the app. Pure, checked
  * by `npm test`.
  */
-import type { ElevationFix } from './atmosphere.ts';
-import { isElevationInRange, NO_FIX } from './atmosphere.ts';
-import { ALERT_STEPS_HPA, DEFAULT_ALERT_HPA } from './alerts.ts';
-import type { DialStyle } from './gates.ts';
-import type { RangeId } from './chart.ts';
-import type { ElevationUnit, PressureUnit } from './units.ts';
-import { defaultUnits, isElevationUnit, isPressureUnit } from './units.ts';
-
-export type GaugeMode = 'sensor' | 'sea';
+import type { HoursStyle } from './time.ts';
+import type { OvertimeRules } from './pay.ts';
+import { cleanOvertime, DEFAULT_OVERTIME } from './pay.ts';
+import type { PeriodRule } from './periods.ts';
+import { cleanRule } from './periods.ts';
+import { cleanText, NAME_MAX } from './shifts.ts';
 
 export interface Prefs {
-  pressureUnit: PressureUnit;
-  elevationUnit: ElevationUnit;
-  /** What the big number on the gauge shows. Sea level needs an elevation. */
-  gaugeMode: GaugeMode;
-  dial: DialStyle;
-  /** The elevation from location, taken on the Altimeter tab. */
-  located: ElevationFix;
-  /** An elevation the person typed (Pro), or null. */
-  typed: ElevationFix | null;
-  alertOn: boolean;
-  alertHpa: number;
-  range: RangeId;
+  /** The person's own name, printed at the top of the timesheet. */
+  name: string;
+  /** The first day of the week view (0 Sunday to 6 Saturday). */
+  weekStart: number;
+  /** How pay periods run (Pro; the free plan uses the week). */
+  period: PeriodRule;
+  /** Whether overtime is on, and its rules (Pro). */
+  overtimeOn: boolean;
+  overtime: OvertimeRules;
+  hoursStyle: HoursStyle;
+  /** Face ID lock (Pro). */
+  lock: boolean;
+  /** The job Clock in uses. */
+  jobId: string | null;
 }
 
 export const PREFS_KEY = 'prefs';
 
-export function defaultPrefs(region: string | null): Prefs {
-  const u = defaultUnits(region);
-  return {
-    pressureUnit: u.pressure,
-    elevationUnit: u.elevation,
-    gaugeMode: 'sensor',
-    dial: 'classic',
-    located: NO_FIX,
-    typed: null,
-    alertOn: false,
-    alertHpa: DEFAULT_ALERT_HPA,
-    range: '24h',
-  };
+/** Monday-first countries start the week on Monday; the US, Canada, Mexico and others on Sunday. */
+export function defaultWeekStart(region: string | null): number {
+  return region != null && ['US', 'CA', 'MX', 'BR', 'JP', 'PH', 'IL', 'KR', 'TW', 'HK', 'IN', 'ZA', 'CO', 'PE', 'VE', 'GT', 'PR', 'SA'].includes(region.toUpperCase()) ? 0 : 1;
 }
 
-function fix(v: any, source: 'location' | 'typed'): ElevationFix | null {
-  if (!v || typeof v !== 'object' || v.source !== source) return null;
-  const meters = Number(v.meters);
-  if (!isElevationInRange(meters)) return null;
-  const atHpa = v.atHpa == null ? null : Number(v.atHpa);
-  const at = v.at == null ? null : Number(v.at);
+export function defaultPrefs(region: string | null): Prefs {
+  const weekStart = defaultWeekStart(region);
   return {
-    source,
-    meters,
-    atHpa: atHpa != null && Number.isFinite(atHpa) ? atHpa : null,
-    at: at != null && Number.isFinite(at) ? at : null,
-    accuracy: v.accuracy == null || !Number.isFinite(Number(v.accuracy)) ? null : Number(v.accuracy),
+    name: '',
+    weekStart,
+    period: { kind: 'weekly', weekStart },
+    overtimeOn: false,
+    overtime: { ...DEFAULT_OVERTIME },
+    hoursStyle: 'hm',
+    lock: false,
+    jobId: null,
   };
 }
 
@@ -71,15 +59,17 @@ export function parsePrefs(json: string | null, region: string | null): Prefs {
     return d;
   }
   if (!v || typeof v !== 'object') return d;
+  const weekStart = Number.isInteger(v.weekStart) && v.weekStart >= 0 && v.weekStart <= 6 ? v.weekStart : d.weekStart;
   return {
-    pressureUnit: isPressureUnit(v.pressureUnit) ? v.pressureUnit : d.pressureUnit,
-    elevationUnit: isElevationUnit(v.elevationUnit) ? v.elevationUnit : d.elevationUnit,
-    gaugeMode: v.gaugeMode === 'sea' ? 'sea' : 'sensor',
-    dial: v.dial === 'marine' || v.dial === 'plain' ? v.dial : 'classic',
-    located: fix(v.located, 'location') ?? NO_FIX,
-    typed: fix(v.typed, 'typed'),
-    alertOn: v.alertOn === true,
-    alertHpa: ALERT_STEPS_HPA.includes(Number(v.alertHpa)) ? Number(v.alertHpa) : d.alertHpa,
-    range: ['3h', '24h', '7d', '30d'].includes(v.range) ? v.range : d.range,
+    name: typeof v.name === 'string' ? cleanText(v.name, NAME_MAX) : '',
+    weekStart,
+    period: v.period ? cleanRule(v.period, weekStart) : { kind: 'weekly', weekStart },
+    overtimeOn: v.overtimeOn === true,
+    overtime: cleanOvertime(v.overtime),
+    hoursStyle: v.hoursStyle === 'decimal' ? 'decimal' : 'hm',
+    lock: v.lock === true,
+    jobId: typeof v.jobId === 'string' && v.jobId ? v.jobId : null,
   };
 }
+
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

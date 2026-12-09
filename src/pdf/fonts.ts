@@ -1,8 +1,8 @@
 /**
- * The PDF chart's fonts (Archivo Tab, SIL OFL, assets/fonts) and text
+ * The PDF timesheet's fonts (DM Mono, SIL OFL, assets/fonts) and text
  * measuring with fontkit, exactly the way pdf-lib measures when it sets the
  * text: glyph advances, no kerning, no ligatures. Pure; the app hands in
- * the bytes (sheetAssets.ts), the tests read them from disk.
+ * the bytes (pageAssets.ts), the tests read them from disk.
  */
 import fontkit from '@pdf-lib/fontkit';
 import type { FontKey, Measure } from './layout.ts';
@@ -11,9 +11,8 @@ export type FontBytes = Record<FontKey, Uint8Array>;
 
 /** The files behind each key, under assets/fonts. */
 export const FONT_FILES: Record<FontKey, string> = {
-  regular: 'ArchivoTab-Regular.ttf',
-  medium: 'ArchivoTab-Medium.ttf',
-  bold: 'ArchivoTab-Bold.ttf',
+  regular: 'DMMono-Regular.ttf',
+  medium: 'DMMono-Medium.ttf',
 };
 
 /** OpenType features off, so measured widths are what pdf-lib sets. */
@@ -32,7 +31,7 @@ export function makeMeasure(bytes: FontBytes): Measure {
   const clean = (text: string, font: FontKey) => {
     const f = fonts[font];
     let out = '';
-    for (const ch of String(text ?? '').replace(/\t/g, ' ').replace(/ | /g, ' ')) {
+    for (const ch of String(text ?? '').replace(/\t/g, ' ').replace(/[\u00a0\u2009\u202f]/g, ' ')) {
       const cp = ch.codePointAt(0)!;
       if (cp === 10 || cp === 13) out += ch;
       else if (cp < 32 || (cp >= 0xfe00 && cp <= 0xfe0f) || cp === 0x200d) continue;

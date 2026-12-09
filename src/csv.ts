@@ -1,52 +1,54 @@
 /**
- * The CSV export: every reading and note in one file, in time order, for
- * a spreadsheet. Pure, checked by `npm test`. UTF-8, comma separated,
- * fields quoted when they hold a comma, a quote or a line break (RFC 4180),
- * lines ending CRLF.
+ * The CSV timesheet: the person's name, the job and the period at the
+ * top, then one line per shift, then the totals. Pure, checked by
+ * `npm test`. UTF-8, comma separated, fields quoted when they hold a
+ * comma, a quote or a line break (RFC 4180), lines ending CRLF. A field
+ * that starts like a formula (= + - @) gets a leading quote mark so a
+ * spreadsheet shows it as text.
  */
-import type { Reading } from './readings.ts';
-import type { Note } from './notes.ts';
-import { DECIMALS, fromHpa, roundTo, type PressureUnit } from './units.ts';
+import type { Sheet } from './sheet.ts';
+import { PAY_NOTE } from './sheet.ts';
+import { colonHours, decimalHours } from './time.ts';
+import { formatDate, formatTime, formatWeekday } from './format.ts';
+import { multiplierText } from './pay.ts';
 
 export function csvField(v: string | number | null | undefined): string {
   const s = v == null ? '' : String(v);
-  // A leading = + - @ would be read as a formula by a spreadsheet; a quote mark keeps it text.
   const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** "2026-11-27 09:05", local time. */
-export function localStamp(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+const money = (cents: number) => (Math.round(cents) / 100).toFixed(2);
+
+export function sheetCsv(sh: Sheet): string {
+  const loc = sh.locale;
+  const ot = sh.overtime != null;
+  const lines: (string | number)[][] = [];
+  if (sh.name) lines.push(['Name', sh.name]);
+  lines.push(['Job', sh.jobName]);
+  lines.push(['Period', `${formatDate(sh.period.from, loc)} to ${formatDate(sh.period.to, loc, -1)}`]);
+  lines.push(['Hourly rate', sh.rateCents > 0 ? money(sh.rateCents) : '']);
+  lines.push([]);
+  lines.push(['Date', 'Day', 'In', 'Out', 'Break (min)', 'Hours', 'Hours (decimal)', ...(ot ? ['Regular', 'Overtime'] : []), 'Note']);
+  for (const r of sh.rows)
+    lines.push([r.day, formatWeekday(r.day, loc), formatTime(r.start, loc), formatTime(r.end, loc), r.breakMin, colonHours(r.minutes), decimalHours(r.minutes), ...(ot ? [colonHours(r.regular), colonHours(r.overtime)] : []), r.note]);
+  lines.push([]);
+  lines.push(['Total hours', colonHours(sh.totals.minutes), decimalHours(sh.totals.minutes)]);
+  if (ot) {
+    lines.push(['Regular hours', colonHours(sh.totals.regular), decimalHours(sh.totals.regular)]);
+    lines.push([`Overtime hours (${multiplierText(sh.overtime!.multiplier)})`, colonHours(sh.totals.overtime), decimalHours(sh.totals.overtime)]);
+  }
+  if (sh.rateCents > 0) lines.push(['Gross pay (estimate)', money(sh.totals.cents)]);
+  lines.push([PAY_NOTE]);
+  return lines.map((l) => l.map(csvField).join(',')).join('\r\n') + '\r\n';
 }
 
-function num(hpa: number | null, unit: PressureUnit): string {
-  if (hpa == null || !Number.isFinite(hpa)) return '';
-  const d = DECIMALS[unit] + 1;
-  return roundTo(fromHpa(hpa, unit), d).toFixed(d);
-}
-
-const SOURCE: Record<string, string> = { open: 'App open', background: 'Background' };
-
-/**
- * Columns: Time (local), Kind (Reading or Note), Pressure (hPa), the
- * person's unit when it is not hPa, How (App open or Background, for a
- * reading), Label (for a note). One more decimal than the screen shows.
- */
-export function readingsCsv(readings: Reading[], notes: Note[], unit: PressureUnit): string {
-  const extra = unit !== 'hPa' && unit !== 'mbar';
-  const head = ['Time', 'Kind', 'Pressure (hPa)', ...(extra ? [`Pressure (${unit})`] : []), 'How', 'Label'];
-  type Row = { t: number; order: number; cells: (string | number)[] };
-  const rows: Row[] = [];
-  for (const r of readings) rows.push({ t: r.t, order: 0, cells: [localStamp(r.t), 'Reading', num(r.hpa, 'hPa'), ...(extra ? [num(r.hpa, unit)] : []), SOURCE[r.source] ?? r.source, ''] });
-  for (const n of notes) rows.push({ t: n.t, order: 1, cells: [localStamp(n.t), 'Note', num(n.hpa, 'hPa'), ...(extra ? [num(n.hpa, unit)] : []), '', n.label] });
-  rows.sort((a, b) => a.t - b.t || a.order - b.order);
-  return [head, ...rows.map((r) => r.cells)].map((line) => line.map(csvField).join(',')).join('\r\n') + '\r\n';
-}
-
-/** "Barometer readings 2026-11-27.csv" */
-export function csvFileName(day: string): string {
-  return `Barometer readings ${day}.csv`;
+/** "Timesheet Cafe 2026-12-06.csv" */
+export function sheetFileName(sh: Sheet, ext: 'pdf' | 'csv'): string {
+  const clean = ['Timesheet', sh.jobName, sh.period.from]
+    .join(' ')
+    .replace(/[\\/:*?"<>|,]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${clean || 'Timesheet'}.${ext}`;
 }
