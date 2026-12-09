@@ -18,7 +18,7 @@ Nothing here is Barometer's or an account app's: no enamel dial, no teal, no Arc
 
 ## Renders
 
-`after/` holds the screens the brief asks for, 393x852 points at 2x, light and dark, from a throwaway web copy of the app (not in the repo): the real App.tsx, screens, kit and PDF layout on react-native-web, with the database swapped for an in-memory copy of src/db/repo.ts seeded with a made-up week (a job called Bakery at $18.50 an hour, Monday to Thursday, Dec 7 to 10, 2026, and for the Pro screens a second job, Mrs. Lee at $22.00, overtime after 8 hours a day or 40 a week at 1.5x, and pay periods twice a month), a stubbed store with the real App Store prices, $29.99 a year, $4.99 a week with 3 days free and $59.99 once, in store state B (Yearly has no trial, the store as it is today) unless the name says A (Yearly also has 7 days free), a drawn status bar and the clock pinned to Friday, Dec 11, 2026, 9:41 AM in New York. Haptics, Dynamic Type, VoiceOver, Face ID, the iOS switch and the share and print sheets are not visible in them.
+`after/` holds the screens the brief asks for, 393x852 points at 2x, light and dark, from a throwaway web copy of the app (not in the repo): the real App.tsx, screens, kit and PDF layout on react-native-web, with the database swapped for an in-memory copy of src/db/repo.ts seeded with a made-up week (a job called Bakery at $18.50 an hour, Monday to Thursday, Dec 7 to 10, 2026, and for the Pro screens a second job, Mrs. Lee at $22.00, overtime after 8 hours a day or 40 a week at 1.5x, and pay periods twice a month), a stubbed store with the real App Store prices, $29.99 a year, $4.99 a week with 3 days free and $59.99 once, in store state A (Yearly 7 days free and Weekly 3 days free, Brian's choice of Dec 9, 2026) unless the name says B (Yearly has no trial), a drawn status bar and the clock pinned to Friday, Dec 11, 2026, 9:41 AM in New York. Haptics, Dynamic Type, VoiceOver, Face ID, the iOS switch and the share and print sheets are not visible in them.
 
 1. `01-home-clocked-out`: Clock in, the last shift, this week with estimated gross
 2. `02-home-clocked-in`: the running time, Clocked in at 8:02 AM, Clock out, the unpaid break chips
@@ -31,24 +31,29 @@ Nothing here is Barometer's or an account app's: no enamel dial, no teal, no Arc
 9. `09-upgrade-onboarding`: the onboarding upgrade screen, close button showing (it appears after 3 seconds)
 10. `10-upgrade-in-app`: the in-app upgrade screen opened by turning on overtime
 11. `11-settings`: Settings on the free plan (locks on the Pro rows)
+    `11-settings-pro`: Settings on Pro, with the overtime summary "After 8h a day or 40h a week, 1.5x"
 12. `12` to `14`: onboarding, the three value screens; `15-trial`: the trial screen
 13. `16-week-free-past`: the upgrade screen opened by going back a week on the free plan
-14. `17-overtime`: Overtime on Pro, after 8 hours a day or 40 a week at 1.5x (screenshot 5)
-15. `18-store-A-yearly-7-days-free-*` and `18-store-B-yearly-no-trial-*`: for Brian to pick the store state. Each has `1-trial` (the first-launch trial screen), `2-upgrade-onboarding` (the upgrade screen right after it) and `3-upgrade-in-app` (opened by turning on overtime). A: the trial screen offers Yearly's 7 days and Yearly is preselected. B: the trial screen offers Weekly's 3 days and the onboarding upgrade screen preselects Weekly, so Continue starts the trial just offered; the in-app screen still opens on Yearly. The order is Yearly, Weekly, Lifetime in both. `09`, `10` and `15` are store state B.
+14. `17-overtime`: Overtime on Pro, after 8h a day or 40h a week at 1.5x (screenshot 5); limits show whole hours as 8h and 40h, minutes only when not zero (37h 30m)
+15. `18-store-A-yearly-7-days-free-*` and `18-store-B-yearly-no-trial-*`: for Brian to pick the store state. Each has `1-trial` (the first-launch trial screen), `2-upgrade-onboarding` (the upgrade screen right after it) and `3-upgrade-in-app` (opened by turning on overtime). A: the trial screen offers Yearly's 7 days and Yearly is preselected. B: the trial screen offers Weekly's 3 days and the onboarding upgrade screen preselects Weekly, so Continue starts the trial just offered; the in-app screen still opens on Yearly. The order is Yearly, Weekly, Lifetime in both. `09`, `10`, `15` and `16` are store state A, the main ones. Brian chose A on Dec 9, 2026; the B set stays because the code still handles B.
 
 The upgrade screen is Attend's layout (bkdigitalleads-cmyk/attend main): only the headline and the feature list scroll; the plans, Continue and the legal lines are in a bar pinned outside the scroll area, Yearly first and preselected, then Weekly, then Lifetime. If the list runs past the fold the scroll bar flashes once; text in the bar grows at most 1.3 times with large Dynamic Type.
 
 ## Icon
 
-**Not picked yet: Brian picks.** `docs/design/icon-options.png` shows three concepts, each large and at 60 px on a light and a dark wallpaper. Until one is picked, `CHOSEN = null` in `store/icon.js` writes a plain stand-in tile (card stock with a vermilion square) to every shipped file so the project builds. To ship one, set `CHOSEN` to `'card'`, `'punch'` or `'week'` and run `node store/icon.js`; it writes:
+**Not picked yet: Brian picks.** `docs/design/icon-options.png` is round 2: three concepts, each large and at 60 px on a light and a dark wallpaper. Until one is picked, `CHOSEN = null` in `store/icon.js` writes a plain stand-in tile (card stock with a vermilion square) to every shipped file so the project builds. To ship one, set `CHOSEN` to `'shift'`, `'sheet'` or `'punched'` and run `node store/icon.js`; it writes:
 
 - `assets/icon.png`: 1024x1024, RGB with no alpha channel, square corners (iOS rounds them)
 - `assets/android-icon-foreground.png`
 - `assets/splash-icon.png` and `splash-icon-dark.png`: the tile with rounded corners on the card stock (light) or near-black (dark) splash
 - `assets/favicon.png`, `docs/apple-touch-icon.png` (180, square) and `docs/icon-512.png` (rounded with clear corners), the logo on every website page
 
-1. Time card (`card`): a cream card tilted in the rack on ink, ruled rows, one row stamped vermilion, the notch at the top. The most "timesheet" of the three; quiet on a dark wallpaper.
-2. Punch clock (`punch`): a vermilion tile with a cream clock face at eight o'clock and the slot under it. The strongest at 60 px and closest to the Clock in button; a clock face is a common shape for time apps.
-3. The week (`week`): seven ink bars on card stock with the last one stamped, like the Hours tab. Reads as "hours" more than "time clock"; light on a light wallpaper.
+Round 2 (Dec 9, 2026) is built on one idea, "the hours I worked". Bold and flat, three colors each (ink, card stock, stamp vermilion), no gradients, and nothing finer than the hour marks so it holds at 60 px:
 
-No letters, no numbers, no other app's clock or brand mark.
+- a. Nine to five (`shift`): a card-stock face on ink with the stretch from 9 to 5 filled as one solid vermilion wedge and four hour marks. No hands; the shift is the mark, so it does not read as a stock clock or alarm.
+- b. Clock on the timesheet (`sheet`): a ruled card-stock sheet on vermilion with an ink clock at five o'clock sitting on its lower right corner.
+- c. In and out (`punched`): a time card on ink with two punched times in large DM Mono numerals, 9:00 in ink and 5:00 in vermilion. DM Mono's zero is slashed, so its capital O stands in for the zeros; at 60 px they read as zeros, not as a crossed-out sign.
+
+Round 1 (`docs/design/icon-options-round1.png`, redrawn by `node store/icon.js options round1`): Time card, Punch clock and The week. Brian passed on all three: the card read as a notes app, the punch clock as an alarm or timer, the week as a stocks or analytics app.
+
+No letters, no other app's clock or brand mark.

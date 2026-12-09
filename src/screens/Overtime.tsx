@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTheme, space } from '../theme';
 import { useData } from '../data';
 import { useApp } from '../state';
-import { formatHours } from '../time';
+import { limitHours } from '../time';
 import { DAILY_AFTER_CHOICES, MULTIPLIERS, multiplierText, WEEKLY_AFTER_CHOICES } from '../pay';
 import type { OvertimeRules } from '../pay';
 import { canOvertime } from '../gates';
@@ -13,7 +13,7 @@ import { Bar, Card, Fine, Flip, Tag } from '../ui/Kit';
 /** "After 8 hours in a day", "After 40 hours in a week", or both, at a multiplier. Pro. */
 export function overtimeLine(on: boolean, o: OvertimeRules): string {
   if (!on || (!o.daily && !o.weekly)) return 'Off';
-  const parts = [o.daily ? `${formatHours(o.dailyAfter)} a day` : '', o.weekly ? `${formatHours(o.weeklyAfter)} a week` : ''].filter(Boolean);
+  const parts = [o.daily ? `${limitHours(o.dailyAfter)} a day` : '', o.weekly ? `${limitHours(o.weeklyAfter)} a week` : ''].filter(Boolean);
   return `After ${parts.join(' or ')}, ${multiplierText(o.multiplier)}`;
 }
 
@@ -46,19 +46,19 @@ export default function Overtime({ onBack }: { onBack: () => void }) {
         {on ? (
           <>
             <Card theme={theme}>
-              <Flip theme={theme} first label="After hours in a day" sub={o.daily ? `Over ${formatHours(o.dailyAfter)} in a day` : 'Off'} value={o.daily} onChange={(v) => set({ daily: v })} />
-              <Flip theme={theme} label="After hours in a week" sub={o.weekly ? `Over ${formatHours(o.weeklyAfter)} in a week` : 'Off'} value={o.weekly} onChange={(v) => set({ weekly: v })} />
+              <Flip theme={theme} first label="After hours in a day" sub={o.daily ? `Over ${limitHours(o.dailyAfter)} in a day` : 'Off'} value={o.daily} onChange={(v) => set({ daily: v })} />
+              <Flip theme={theme} label="After hours in a week" sub={o.weekly ? `Over ${limitHours(o.weeklyAfter)} in a week` : 'Off'} value={o.weekly} onChange={(v) => set({ weekly: v })} />
             </Card>
             {o.daily ? (
               <View>
                 <Tag theme={theme}>Daily overtime after</Tag>
-                <Chips theme={theme} label="Daily overtime after" value={o.dailyAfter} onChange={(m) => set({ dailyAfter: m })} options={DAILY_AFTER_CHOICES.map((m) => ({ id: m, label: formatHours(m) }))} />
+                <Chips theme={theme} label="Daily overtime after" value={o.dailyAfter} onChange={(m) => set({ dailyAfter: m })} options={DAILY_AFTER_CHOICES.map((m) => ({ id: m, label: limitHours(m) }))} />
               </View>
             ) : null}
             {o.weekly ? (
               <View>
                 <Tag theme={theme}>Weekly overtime after</Tag>
-                <Chips theme={theme} label="Weekly overtime after" value={o.weeklyAfter} onChange={(m) => set({ weeklyAfter: m })} options={WEEKLY_AFTER_CHOICES.map((m) => ({ id: m, label: formatHours(m) }))} />
+                <Chips theme={theme} label="Weekly overtime after" value={o.weeklyAfter} onChange={(m) => set({ weeklyAfter: m })} options={WEEKLY_AFTER_CHOICES.map((m) => ({ id: m, label: limitHours(m) }))} />
               </View>
             ) : null}
             <View>

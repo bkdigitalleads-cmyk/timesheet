@@ -225,6 +225,12 @@ export function decimalHours(min: number): string {
   return `${Math.floor(hundredths / 100)}.${pad(hundredths % 100)}`;
 }
 
+/** An overtime limit: whole hours as "8h" and "40h", minutes only when not zero ("37h 30m"). Worked time keeps formatHours. */
+export function limitHours(min: number): string {
+  const m = Math.max(0, Math.round(min));
+  return m % 60 === 0 && m > 0 ? `${m / 60}h` : formatHours(m);
+}
+
 /** "8:29", hours and minutes with a colon, for the PDF and CSV columns. */
 export function colonHours(min: number): string {
   const m = Math.max(0, Math.round(min));

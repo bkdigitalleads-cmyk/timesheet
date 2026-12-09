@@ -289,6 +289,15 @@ test('summary: days, totals, weeks inside a month, a missing rate, today and the
   assert.equal(SUM.lastFinished(shifts).id, '5');
 });
 
+test('overtime limits: whole hours as 8h and 40h, minutes only when not zero; worked time unchanged', () => {
+  assert.equal(T.limitHours(480), '8h');
+  assert.equal(T.limitHours(2400), '40h');
+  assert.equal(T.limitHours(2250), '37h 30m');
+  assert.equal(T.limitHours(600), '10h');
+  assert.equal(T.limitHours(0), '0m');
+  assert.equal(T.formatHours(480), '8h 00m');
+});
+
 test('a count and its word agree: 1 hour, 2 hours; 1 shift, 0 shifts; trials too', () => {
   assert.equal(F.countOf(1, 'shift'), '1 shift');
   assert.equal(F.countOf(2, 'shift'), '2 shifts');

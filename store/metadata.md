@@ -102,11 +102,11 @@ Permissions: Face ID, asked only when the person turns on the lock in Settings (
 
 ## Pricing and RevenueCat
 - Subscription group "Timesheet Pro".
-- `ts_pro_yearly`: auto-renewing yearly. RevenueCat package `$rc_annual`. Listed first on both upgrade screens and preselected, except right after the first-launch trial screen offered the Weekly trial (then Weekly is preselected).
+- `ts_pro_yearly`: auto-renewing yearly. RevenueCat package `$rc_annual`. Listed first on both upgrade screens and preselected (with 7 days free, store state A). If only Weekly has a trial, the upgrade screen right after the first-launch trial screen preselects Weekly.
 - `ts_pro_weekly`: auto-renewing weekly. RevenueCat package `$rc_weekly`.
 - `ts_pro_lifetime`: non-consumable, one time. RevenueCat package `$rc_lifetime`.
 - RevenueCat: entitlement `pro` (attach all three products), offering `default` with the three packages.
-- The three products exist in App Store Connect (Dec 9, 2026). Prices and any free trial are set there; the app always shows the price and trial text StoreKit returns through RevenueCat. A free trial shows on whichever plan has one. Today Weekly has a 3 day free trial and Yearly none; on first launch the trial screen then offers Weekly's trial and the upgrade screen after it preselects Weekly, so Continue starts that trial (with a Yearly trial, Yearly's is offered and Yearly is preselected). The design renders use the real prices: $29.99 a year, $4.99 a week with 3 days free, $59.99 once, in both store states (docs/design/after/18-store-*).
+- The three products exist in App Store Connect (Dec 9, 2026). Prices and any free trial are set there; the app always shows the price and trial text StoreKit returns through RevenueCat. A free trial shows on whichever plan has one. Brian chose store state A (Dec 9, 2026): Yearly has a 7 day free trial and Weekly a 3 day one, and the store is being set that way. On first launch the trial screen then offers Yearly's 7 days and Yearly is preselected. The app still handles state B (Weekly the only trial): the trial screen offers Weekly's trial and the upgrade screen after it preselects Weekly, so Continue starts that trial. The design renders use the real prices: $29.99 a year with 7 days free, $4.99 a week with 3 days free, $59.99 once; the main renders are state A, and docs/design/after/18-store-* has both states.
 
 ## App Review contact and support
 - Support URL: https://bkdigitalleads-cmyk.github.io/timesheet/support.html

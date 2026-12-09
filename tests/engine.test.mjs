@@ -355,6 +355,12 @@ test('design: every brief screen rendered at 393x852 points (2x), light and dark
     for (const n of ['1-trial', '2-upgrade-onboarding', '3-upgrade-in-app'])
       for (const s of ['light', 'dark']) assert.ok(existsSync(`${ROOT}docs/design/after/18-store-${st}-${n}-${s}.png`), `${st} ${n} ${s}`);
   assert.ok(existsSync(`${ROOT}docs/design/icon-options.png`));
+  assert.ok(existsSync(`${ROOT}docs/design/icon-options-round1.png`), 'round 1 kept');
+  const iconJs = read('store/icon.js');
+  for (const k of ['shift: () =>', 'sheet: () =>', 'punched: () =>', 'const ROUND1 = {']) assert.ok(iconJs.includes(k), k);
+  for (const s of ['light', 'dark']) assert.ok(existsSync(`${ROOT}docs/design/after/11-settings-pro-${s}.png`));
+  assert.match(read('src/screens/Overtime.tsx'), /limitHours\(o\.dailyAfter\)/);
+  assert.doesNotMatch(read('src/screens/Overtime.tsx'), /formatHours/);
   assert.match(read('store/icon.js'), /const CHOSEN = null;/);
   const icon = readFileSync(`${ROOT}assets/icon.png`);
   assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20), icon[24], icon[25]], [1024, 1024, 8, 2], 'the stand-in icon: 1024 square RGB, no alpha');
