@@ -20,7 +20,7 @@
     "android": {
       "package": "com.bwk.timesheet",
       "adaptiveIcon": {
-        "backgroundColor": "#F4F1EA",
+        "backgroundColor": "#C2361B",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false

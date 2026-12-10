@@ -5,9 +5,9 @@
 // docs/design/icon-options-round1.png (all three passed on, Dec 9, 2026:
 // the card read as a notes app, the punch clock as an alarm or timer, the
 // week as a stocks app).
-// `node store/icon.js` writes the shipped icon files from CHOSEN. Brian picks;
-// until then CHOSEN is null and a plain stand-in tile (card stock with a
-// vermilion square) is written, so the project builds.
+// `node store/icon.js` writes the shipped icon files from CHOSEN: 'sheet',
+// round 2b, Clock on the timesheet (Brian's pick, Dec 10, 2026). With CHOSEN
+// null a plain stand-in tile (card stock with a vermilion square) is written.
 // Round 2 is built on one idea, "the hours I worked": bold and flat, two or
 // three colors, no gradients, nothing that turns to mush at 60 px, and not a
 // stock clock or alarm. No letters, no brand marks; round 2c has numerals.
@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const CHOSEN = null;
+const CHOSEN = 'sheet';
 
 const ROOT = path.join(__dirname, '..');
 const STOCK = '#F4F1EA';

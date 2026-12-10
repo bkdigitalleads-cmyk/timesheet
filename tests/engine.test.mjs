@@ -363,7 +363,7 @@ test('website: landing, privacy, support with an FAQ led by the brief\'s questio
   assert.match(links, /bkdigitalleads-cmyk\.github\.io\/timesheet\/support\.html/);
 });
 
-test('design: every brief screen rendered at 393x852 points (2x), light and dark; three icon options, none picked', () => {
+test('design: every brief screen rendered at 393x852 points (2x), light and dark; icon rounds 1 and 2, round 2b picked', () => {
   const need = ['01-home-clocked-out', '02-home-clocked-in', '03-week', '04-add-shift', '05-job', '06-pay-period', '07-calculator', '08-pdf-timesheet', '09-upgrade-onboarding', '10-upgrade-in-app', '11-settings', '12-onboarding-1', '13-onboarding-2', '14-onboarding-3', '17-overtime'];
   for (const n of need)
     for (const s of ['light', 'dark']) {
@@ -382,9 +382,19 @@ test('design: every brief screen rendered at 393x852 points (2x), light and dark
   for (const s of ['light', 'dark']) assert.ok(existsSync(`${ROOT}docs/design/after/11-settings-pro-${s}.png`));
   assert.match(read('src/screens/Overtime.tsx'), /limitHours\(o\.dailyAfter\)/);
   assert.doesNotMatch(read('src/screens/Overtime.tsx'), /formatHours/);
-  assert.match(read('store/icon.js'), /const CHOSEN = null;/);
+  // Brian's pick, Dec 10, 2026: round 2b, Clock on the timesheet.
+  assert.match(read('store/icon.js'), /const CHOSEN = 'sheet';/);
   const icon = readFileSync(`${ROOT}assets/icon.png`);
-  assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20), icon[24], icon[25]], [1024, 1024, 8, 2], 'the stand-in icon: 1024 square RGB, no alpha');
+  assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20), icon[24], icon[25]], [1024, 1024, 8, 2], 'the app icon: 1024 square RGB, no alpha');
+  const app = JSON.parse(read('app.json')).expo;
+  assert.equal(app.icon, './assets/icon.png');
+  assert.equal(app.android.adaptiveIcon.backgroundColor, '#C2361B', 'the adaptive background is the tile color');
+  assert.match(read('store/icon.js'), /sheet: \(\) => \{[\s\S]*?<rect width="1024" height="1024" fill="\$\{STAMP\}"\/>/);
+  const touch = readFileSync(`${ROOT}docs/apple-touch-icon.png`);
+  assert.deepEqual([touch.readUInt32BE(16), touch[25]], [180, 2]);
+  const logo = readFileSync(`${ROOT}docs/icon-512.png`);
+  assert.deepEqual([logo.readUInt32BE(16), logo[25]], [512, 6], 'the website logo keeps an alpha channel for its rounded corners');
+  for (const f of ['index.html', 'privacy.html', 'support.html']) assert.match(read(`docs/${f}`), /alt="Timesheet app icon: a clock at five on the corner of a ruled timesheet"/);
 });
 
 test('fonts: only SIL OFL, with the licence', () => {

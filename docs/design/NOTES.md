@@ -41,7 +41,7 @@ The upgrade screen is Attend's layout (bkdigitalleads-cmyk/attend main): only th
 
 ## Icon
 
-**Not picked yet: Brian picks.** `docs/design/icon-options.png` is round 2: three concepts, each large and at 60 px on a light and a dark wallpaper. Until one is picked, `CHOSEN = null` in `store/icon.js` writes a plain stand-in tile (card stock with a vermilion square) to every shipped file so the project builds. To ship one, set `CHOSEN` to `'shift'`, `'sheet'` or `'punched'` and run `node store/icon.js`; it writes:
+**Chosen (Dec 10, 2026): round 2b, Clock on the timesheet.** `docs/design/icon-options.png` is round 2: three concepts, each large and at 60 px on a light and a dark wallpaper. `CHOSEN = 'sheet'` in `store/icon.js`, and `node store/icon.js` writes it to every shipped file (with `CHOSEN = null` it would write the old plain stand-in tile):
 
 - `assets/icon.png`: 1024x1024, RGB with no alpha channel, square corners (iOS rounds them)
 - `assets/android-icon-foreground.png`
@@ -56,4 +56,4 @@ Round 2 (Dec 9, 2026) is built on one idea, "the hours I worked". Bold and flat,
 
 Round 1 (`docs/design/icon-options-round1.png`, redrawn by `node store/icon.js options round1`): Time card, Punch clock and The week. Brian passed on all three: the card read as a notes app, the punch clock as an alarm or timer, the week as a stocks or analytics app.
 
-No letters, no other app's clock or brand mark.
+No letters, no other app's clock or brand mark. The Android adaptive icon background is the tile's vermilion, #C2361B. The og-image does not show the icon (a title, three lines and two screens), so it is unchanged.

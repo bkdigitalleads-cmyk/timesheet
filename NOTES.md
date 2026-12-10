@@ -2,6 +2,10 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-10: 1.0.0 build 1, the app icon: Brian picked round 2b, Clock on the timesheet (same branch and PR, not merged, no EAS; version and build number unchanged).
+  - store/icon.js `CHOSEN = 'sheet'`, and `node store/icon.js` wrote it everywhere the stand-in tile was: assets/icon.png (1024x1024, RGB with no alpha, square corners, the vermilion tile right to the edge; iOS rounds the corners), the Android adaptive foreground (app.json adaptive background now the tile's vermilion, #C2361B, in place of card stock), both splash icons, the favicon, docs/apple-touch-icon.png (180, square) and docs/icon-512.png (the website logo, rounded with clear corners). The website's alt text says what it shows. The og-image does not show the icon, so it is unchanged. No app screen draws the icon, so no render changed.
+  - Checked: `npx tsc --noEmit` clean; `npm test` 75 passing (the design check now asserts CHOSEN is 'sheet', the icon is 1024 square RGB with no alpha, the adaptive background, the touch icon and the logo, and the alt text); `npx expo config --type introspect` shows the icon path and the adaptive background. Looked at: the 1024 icon, the logo, and the dark splash.
+
 - 2026-12-10: 1.0.0 build 1, setup values from Cowork (same branch and PR, not merged, no EAS; version and build number unchanged).
   - app.json `extra.revenueCatApiKeyIos` is the public RevenueCat iOS SDK key (starts with `appl_`, so purchases turn on in a real build) and `extra.eas.projectId` is 314033a5-5099-42ea-ad8d-705746116aa7 (Expo project bkdeveloper123/timesheet; owner bkdeveloper123 and slug timesheet already matched).
   - Confirmed against RevenueCat's setup: the app checks entitlement `pro` (src/purchases.ts `ENTITLEMENT_ID`), reads the current offering (`offerings.current`, so `default` must stay the current offering in RevenueCat), and takes the plans by package type, ANNUAL, WEEKLY and LIFETIME, which are `$rc_annual`, `$rc_weekly` and `$rc_lifetime`. No product id is written into the app; RevenueCat maps ts_pro_yearly, ts_pro_weekly and ts_pro_lifetime to those packages. src/purchases.ts is unchanged.
@@ -37,7 +41,7 @@ Newest first. One entry per commit: date, version/build, what changed and why, a
 
 ## TestFlight checklist (1.0.0 build 1)
 
-Before the build: Brian picks the icon (round 2); `node store/icon.js` with `CHOSEN` set writes it. The RevenueCat key and the Expo project id are in app.json (Dec 10, 2026).
+Before the build: the icon is Brian's pick (round 2b, Clock on the timesheet), and the RevenueCat key and the Expo project id are in app.json (Dec 10, 2026). Check the home screen icon on the phone at its real size, in light and dark.
 
 1. Fresh install: three short screens (Clock in with one tap; See your hours and pay for the week; Hand in a clean timesheet). If the Apple ID can get a trial, the trial and reminder screens (the reminder screen is the only place notifications are asked for), then the upgrade screen: Yearly, then Weekly, then Lifetime, prices and trial from the store, with the plan whose trial was just offered preselected (store state A, Brian's choice: Yearly with 7 days free, so Continue says Continue with 7 days free; if the store has only the Weekly trial, Weekly), the plans and Continue pinned at the bottom, X after 3 seconds, Restore purchases. Close it: "Timesheet is free." and Go to the clock. No other permission prompt.
 2. The real case, part 1: Clock in. The clock runs, "Clocked in at 8:02." (your time). Swipe the app away in the app switcher. About an hour later open it: the clock shows the hour, still running. Tap 30m under Unpaid break, then Clock out. Hours: today shows the shift, about 30 minutes, and the week total includes it.
@@ -70,7 +74,7 @@ Before the build: Brian picks the icon (round 2); `node store/icon.js` with `CHO
 - Overtime is counted per job (two employers each count their own week). Someone with two jobs for one employer would see less overtime than they might expect; the FAQ says each job counts its own.
 - The PDF has the word "TIMESHEET" as its title above the name. It is not the app name or a mark, but it is our word on the page; remove it if "nothing else of ours" should be read strictly.
 - The quick calculator has no overtime (it is a plain time card total). Pro users with overtime on may expect it there.
-- The icon in assets is a plain stand-in (card stock with a vermilion square) until Brian picks from docs/design/icon-options.png (round 2). Do not build before then.
+- The icon was a plain stand-in until Brian picked round 2b, Clock on the timesheet, on Dec 10, 2026.
 - Keywords: from the brief's starting list, `schedule` is out (the app makes no schedules) and `payroll` is out (no payroll claims); `out` and `hourly` are in. No keyword research tool was run (it spends tokens); a volume check before release would be worth it.
 - The RevenueCat key and the Expo project id were placeholders until Dec 10, 2026; both are in app.json now.
 - The privacy page names RevenueCat (needed to say who keeps the purchase record), and the site and app name iPhone, App Store and Face ID (Apple's features the app uses). No other company or product is named.
