@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "Timesheet",
+    "slug": "timesheet",
+    "scheme": "timesheet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F4F1EA",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.bwk.timesheet",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationCategoryType": "public.app-category.productivity"
+      }
+    },
+    "android": {
+      "package": "com.bwk.timesheet",
+      "adaptiveIcon": {
+        "backgroundColor": "#C2361B",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-sqlite",
+      "expo-localization",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Timesheet uses Face ID only when you turn on the lock in Settings, so only you can open your hours."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F1EA",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#12100D"
+          }
+        }
+      ],
+      "./plugins/withoutPushEntitlement"
+    ],
+    "extra": {
+      "revenueCatApiKeyIos": "appl_DisltOCzhmdRrUEWYosyrikqioR",
+      "eas": {
+        "projectId": "314033a5-5099-42ea-ad8d-705746116aa7"
+      }
+    },
+    "owner": "bkdeveloper123"
+  }
+}
