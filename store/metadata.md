@@ -2,7 +2,7 @@
 
 Everything here is pasted into App Store Connect by Brian and Cowork. No em dashes anywhere, no brand names of other companies or products, no "Unlock", "Premium", "Seamless", "Effortless", "Welcome", "Let's" or exclamation marks. Pay is always "estimated gross pay"; nothing about tax, payroll, what overtime the law requires or what an employer owes, and no employer or team features.
 
-App record: bundle id com.bwk.timesheet, SKU timesheet, ASC app id 6844835745 (eas.json `ascAppId`; the record exists and Apple accepted the name, Dec 9, 2026). RevenueCat public iOS key in app.json `extra.revenueCatApiKeyIos`: placeholder `TODO_COWORK_REVENUECAT_IOS_KEY` until Cowork sends it. Expo project bkdeveloper123/timesheet: app.json `extra.eas.projectId` is the placeholder `TODO_COWORK_EAS_PROJECT_ID` until Cowork sends it.
+App record: bundle id com.bwk.timesheet, SKU timesheet, ASC app id 6844835745 (eas.json `ascAppId`; the record exists and Apple accepted the name, Dec 9, 2026). RevenueCat public iOS SDK key in app.json `extra.revenueCatApiKeyIos` (starts with `appl_`) and Expo project bkdeveloper123/timesheet in `extra.eas.projectId` (314033a5-5099-42ea-ad8d-705746116aa7), both from Cowork, Dec 10, 2026.
 
 ## Name (27/30)
 Timesheet: Work Log & Hours

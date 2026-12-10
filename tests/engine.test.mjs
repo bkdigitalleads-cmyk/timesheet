@@ -144,9 +144,13 @@ test('app.json: identity, iPhone only, push entitlement plugin last, Face ID the
   assert.ok(!/Camera|Microphone|Contacts|Photo|Location|image-picker|expo-camera|background-task|UIBackgroundModes/i.test(JSON.stringify(app)));
   const plist = JSON.stringify(app.ios.infoPlist);
   assert.doesNotMatch(plist, /UsageDescription/);
-  // Placeholders: Cowork fills these two before the first build.
-  assert.equal(app.extra.revenueCatApiKeyIos, 'TODO_COWORK_REVENUECAT_IOS_KEY');
-  assert.equal(app.extra.eas.projectId, 'TODO_COWORK_EAS_PROJECT_ID');
+  // From Cowork, Dec 10, 2026: the public RevenueCat iOS SDK key (purchases turn on because it starts with appl_)
+  // and the Expo project bkdeveloper123/timesheet.
+  assert.equal(app.extra.revenueCatApiKeyIos, 'appl_DisltOCzhmdRrUEWYosyrikqioR');
+  assert.match(app.extra.revenueCatApiKeyIos, /^appl_/);
+  assert.equal(app.extra.eas.projectId, '314033a5-5099-42ea-ad8d-705746116aa7');
+  assert.equal(app.owner, 'bkdeveloper123');
+  assert.equal(app.slug, 'timesheet');
   const eas = JSON.parse(read('eas.json'));
   assert.equal(eas.cli.appVersionSource, 'local');
   assert.equal(eas.build.production.autoIncrement, false);
@@ -158,17 +162,34 @@ test('app.json: identity, iPhone only, push entitlement plugin last, Face ID the
   assert.doesNotMatch(deploy, /modules\/\*\*/);
 });
 
-test('placeholders: only the two marked ones, only in app.json (and where the notes and this test name them)', () => {
-  const mark = new RegExp(['TODO', 'COWORK'].join('_') + '_\\w+', 'g');
+test('placeholders: none left anywhere in the repo (app, plugins, docs, store, notes, tests, workflows)', () => {
+  const mark = new RegExp(['TODO', 'COWORK'].join('_'));
   const files = [
-    ...['eas.json', 'package.json', 'App.tsx', 'index.ts'].map((f) => `${ROOT}${f}`),
+    ...['app.json', 'eas.json', 'package.json', 'App.tsx', 'index.ts', 'CLAUDE.md', 'NOTES.md', 'README.md', 'AGENTS.md'].map((f) => `${ROOT}${f}`),
     ...walk(`${ROOT}src`, ['.ts', '.tsx']),
     ...walk(`${ROOT}plugins`, ['.js']),
-    ...walk(`${ROOT}docs`, ['.html', '.xml', '.txt']),
+    ...walk(`${ROOT}docs`, ['.html', '.md', '.xml', '.txt']),
+    ...walk(`${ROOT}store`, ['.md', '.js', '.py']),
+    ...walk(`${ROOT}tests`, ['.mjs']),
     ...walk(`${ROOT}.eas`, ['.yml']),
   ];
   for (const f of files) assert.doesNotMatch(readFileSync(f, 'utf8'), mark, f);
-  assert.deepEqual([...new Set(read('app.json').match(mark))].sort(), ['TODO_COWORK_EAS_PROJECT_ID', 'TODO_COWORK_REVENUECAT_IOS_KEY']);
+});
+
+test('RevenueCat: the app reads entitlement pro, the current offering, and the three packages by their types', () => {
+  const p = read('src/purchases.ts');
+  assert.match(p, /export const ENTITLEMENT_ID = 'pro';/);
+  assert.match(p, /info\.entitlements\.active\[ENTITLEMENT_ID\]/);
+  assert.match(p, /return offerings\.current \?\? null;/);
+  assert.match(p, /Constants\.expoConfig\?\.extra\?\.revenueCatApiKeyIos/);
+  // $rc_annual, $rc_weekly and $rc_lifetime are RevenueCat's ANNUAL, WEEKLY and LIFETIME package types.
+  assert.equal(O.planTypeOf('ANNUAL'), 'ANNUAL');
+  assert.equal(O.planTypeOf('WEEKLY'), 'WEEKLY');
+  assert.equal(O.planTypeOf('LIFETIME'), 'LIFETIME');
+  assert.equal(O.planTypeOf('MONTHLY'), null);
+  assert.equal(O.planTypeOf('CUSTOM'), null);
+  // No product id is written into the app; RevenueCat maps ts_pro_* to the packages.
+  for (const f of [...walk(`${ROOT}src`, ['.ts', '.tsx']), `${ROOT}App.tsx`]) assert.doesNotMatch(readFileSync(f, 'utf8'), /ts_pro_/, f);
 });
 
 test('products: ids, packages, entitlement and offering as briefed', () => {
