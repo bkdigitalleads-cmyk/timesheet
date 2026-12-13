@@ -82,7 +82,12 @@ export function JobEditor({ job, visible, onClose }: { job: Job | null; visible:
   const save = async () => {
     if (why || rateCents == null) return;
     const base = job ?? data.newJob(name, rateCents);
-    const saved = await data.saveJob({ ...base, name, rateCents, color });
+    let saved;
+    try {
+      saved = await data.saveJob({ ...base, name, rateCents, color });
+    } catch {
+      return say('The job did not save. Try again.');
+    }
     if (!job) data.setPrefs({ jobId: saved.id });
     savedHaptic();
     onClose();
@@ -98,7 +103,11 @@ export function JobEditor({ job, visible, onClose }: { job: Job | null; visible:
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await data.deleteJob(job.id);
+          try {
+            await data.deleteJob(job.id);
+          } catch {
+            return say('The job was not deleted. Try again.');
+          }
           onClose();
           say('Job deleted.');
         },

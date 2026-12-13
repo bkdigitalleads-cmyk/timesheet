@@ -135,7 +135,7 @@ test('app.json: identity, iPhone only, push entitlement plugin last, Face ID the
   assert.equal(app.slug, 'timesheet');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.timesheet');
   assert.equal(app.version, '1.0.0');
-  assert.equal(app.ios.buildNumber, '1');
+  assert.equal(app.ios.buildNumber, '2', 'build 2');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(app.ios.infoPlist.LSApplicationCategoryType, 'public.app-category.productivity');
@@ -399,5 +399,5 @@ test('design: every brief screen rendered at 393x852 points (2x), light and dark
 
 test('fonts: only SIL OFL, with the licence', () => {
   assert.match(read('assets/fonts/OFL-DMMono.txt'), /SIL Open Font License/);
-  assert.deepEqual(readdirSync(`${ROOT}assets/fonts`).filter((f) => f.endsWith('.ttf')).sort(), ['DMMono-Medium.ttf', 'DMMono-Regular.ttf']);
+  assert.deepEqual(readdirSync(`${ROOT}assets/fonts`).filter((f) => f.endsWith('.ttf')).sort(), ['DMMonoPlainZero-Medium.ttf', 'DMMonoPlainZero-Regular.ttf']);
 });

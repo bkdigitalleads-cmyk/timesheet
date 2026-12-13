@@ -9,7 +9,7 @@ import { formatDayName, formatLongDay, formatTime, uses12h } from '../format';
 import type { Shift } from '../shifts';
 import { checkDraft, cleanText, JOB_COLORS, newId, NOTE_MAX } from '../shifts';
 import { parseBreak } from '../calc';
-import { Chips, DayStepper, TimeField } from '../ui/Fields';
+import { Chips, DayStepper, MonthGrid, TimeField } from '../ui/Fields';
 import { Fine, Ghost, Input, Main, Sheet, Tag } from '../ui/Kit';
 import { savedHaptic } from '../ui/motion';
 import { BREAKS, breakLabel } from './Clock';
@@ -36,9 +36,11 @@ export default function ShiftEditor({ shift, day, visible, onClose }: { shift: S
   const [endPm, setEndPm] = useState(true);
   const [breakText, setBreakText] = useState('');
   const [note, setNote] = useState('');
+  const [cal, setCal] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
+    setCal(false);
     setJobId(shift?.jobId ?? data.job?.id ?? data.jobs[0]?.id ?? '');
     setD(shift ? dayKeyOf(shift.start) : day ?? today);
     if (shift) {
@@ -91,17 +93,21 @@ export default function ShiftEditor({ shift, day, visible, onClose }: { shift: S
   const save = async () => {
     if (!check.ok) return;
     const t = Date.now();
-    await data.saveShift({
-      id: shift?.id ?? newId(t),
-      jobId,
-      start: check.start,
-      end: check.end,
-      breakMin: check.breakMin,
-      note: cleanText(note, NOTE_MAX),
-      sample: shift?.sample ?? false,
-      createdAt: shift?.createdAt ?? t,
-      updatedAt: t,
-    });
+    try {
+      await data.saveShift({
+        id: shift?.id ?? newId(t),
+        jobId,
+        start: check.start,
+        end: check.end,
+        breakMin: check.breakMin,
+        note: cleanText(note, NOTE_MAX),
+        sample: shift?.sample ?? false,
+        createdAt: shift?.createdAt ?? t,
+        updatedAt: t,
+      });
+    } catch {
+      return say('The shift did not save. Try again.');
+    }
     savedHaptic();
     onClose();
     say(shift ? 'Shift saved.' : 'Shift added.');
@@ -115,7 +121,11 @@ export default function ShiftEditor({ shift, day, visible, onClose }: { shift: S
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await data.deleteShift(shift.id);
+          try {
+            await data.deleteShift(shift.id);
+          } catch {
+            return say('The shift was not deleted. Try again.');
+          }
           onClose();
           say('Shift deleted.');
         },
@@ -123,9 +133,11 @@ export default function ShiftEditor({ shift, day, visible, onClose }: { shift: S
     ]);
   };
 
+  // The one rule on dates: a shift starts today at the latest. The arrows and the calendar both keep it.
+  const late = () => say('A shift can start today at the latest.');
   const step = (n: number) => {
     const next = addDays(d, n);
-    if (next > today) return say('A shift can start today at the latest.');
+    if (next > today) return late();
     setD(next);
   };
 
@@ -152,7 +164,23 @@ export default function ShiftEditor({ shift, day, visible, onClose }: { shift: S
 
         <View>
           <Tag theme={theme}>Date</Tag>
-          <DayStepper theme={theme} text={formatDayName(d, today, loc)} a11y={formatLongDay(d, loc)} onPrev={() => step(-1)} onNext={() => step(1)} />
+          <DayStepper theme={theme} text={formatDayName(d, today, loc)} a11y={formatLongDay(d, loc)} onPrev={() => step(-1)} onNext={() => step(1)} onOpen={() => setCal((c) => !c)} open={cal} />
+          {/* Build 2: a tap on the date opens a month calendar here in the sheet (no second sheet on top), so an old date is a couple of taps. */}
+          {cal ? (
+            <MonthGrid
+              theme={theme}
+              value={d}
+              today={today}
+              last={today}
+              weekStart={data.prefs.weekStart}
+              locale={loc}
+              onPick={(x) => {
+                setD(x);
+                setCal(false);
+              }}
+              onLate={late}
+            />
+          ) : null}
         </View>
 
         <View style={styles.times}>

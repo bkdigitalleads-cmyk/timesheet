@@ -20,7 +20,9 @@
  *   Tag       spaced mono capitals over a group
  *   Input     a text field
  *   Bar       the bar of a screen pushed over the tabs
- *   Toast     a short line near the top for a few seconds
+ *   Banner    a short line for a few seconds, in its own space above the
+ *             tab bar (or a sheet's footer), never over a button; a tap
+ *             dismisses it
  *   Sheet     a sheet from the bottom over a dimmed screen
  *   Swatch    a job's color dot
  */
@@ -33,6 +35,9 @@ import { MODAL_ANIMATION, tick } from './motion';
 
 /** Where a disabled button's reason goes when tapped (App.tsx hands in the Toast). */
 export const WhyContext = createContext<(text: string) => void>(() => {});
+
+/** The banner line and how to dismiss it (App.tsx hands in the app state's notice). */
+export const NoticeContext = createContext<{ text: string | null; dismiss: () => void }>({ text: null, dismiss: () => {} });
 
 /** Drawn over every Sheet (iOS puts a Modal above the root view): the Face ID lock screen, from LockGate. */
 export const ModalCover = createContext<React.ComponentType | null>(null);
@@ -316,17 +321,30 @@ export function Bar({ theme, title, onBack, right }: { theme: Theme; title?: str
   );
 }
 
-/** A short line near the top for a few seconds ("Saved as PDF."). */
-export function Toast({ theme, text, top }: { theme: Theme; text: string | null; top: number }) {
+/**
+ * A short line for a few seconds ("Saved as PDF."). Build 2: in build 1 it
+ * floated over the top of the screen and covered the back button until it
+ * went away. Now it takes its own space in the layout (above the tab bar,
+ * at the foot of a pushed screen, above a sheet's footer, above the upgrade
+ * screen's plans), so it never covers the header or any button, and a tap
+ * dismisses it. Nothing is drawn while there is no line.
+ */
+export function Banner({ theme, bottom = 0 }: { theme: Theme; bottom?: number }) {
+  const { text, dismiss } = useContext(NoticeContext);
   const fade = useRef(new Animated.Value(0)).current;
-  const last = useRef(text);
-  if (text) last.current = text;
   useEffect(() => {
-    Animated.timing(fade, { toValue: text ? 1 : 0, duration: 180, useNativeDriver: true }).start();
+    if (!text) return;
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
   }, [text, fade]);
+  if (!text) return null;
   return (
-    <Animated.View pointerEvents="none" style={[styles.toast, { top: top + space.s, opacity: fade, backgroundColor: theme.ink }]} accessibilityLiveRegion="polite">
-      <Text style={[type.strong, { color: theme.bg, textAlign: 'center', fontSize: 15 }]}>{last.current}</Text>
+    <Animated.View style={{ opacity: fade, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: space.s + bottom }} accessibilityLiveRegion="polite">
+      <Press onPress={dismiss} style={[styles.banner, { backgroundColor: theme.ink }]} pressedStyle={{ opacity: 0.8 }} accessibilityRole="button" accessibilityLabel={text} accessibilityHint="Closes this message." testID="banner">
+        <Text style={[type.strong, { color: theme.bg, textAlign: 'center', fontSize: 15 }]} maxFontSizeMultiplier={1.4}>
+          {text}
+        </Text>
+      </Press>
     </Animated.View>
   );
 }
@@ -350,6 +368,10 @@ export function Sheet({ theme, visible, onClose, children, title, footer }: { th
           <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
+          {/* A sheet is an iOS modal above the app, so it shows its own banner (a reason for a dimmed button, a saved line). */}
+          <View style={{ marginHorizontal: -space.l }}>
+            <Banner theme={theme} />
+          </View>
           {footer ? <View style={{ paddingTop: space.m }}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
@@ -379,7 +401,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH + 4, paddingHorizontal: space.s },
   barSide: { minWidth: 88 },
   barTitle: { flex: 1, textAlign: 'center' },
-  toast: { position: 'absolute', left: space.xl, right: space.xl, borderRadius: radius.small, paddingVertical: space.m, paddingHorizontal: space.l },
+  banner: { minHeight: TOUCH, justifyContent: 'center', borderRadius: radius.small, paddingVertical: space.s, paddingHorizontal: space.l },
   sheet: { borderTopLeftRadius: radius.card + 8, borderTopRightRadius: radius.card + 8, borderWidth: 1, paddingHorizontal: space.l, paddingTop: space.s, maxHeight: '94%' },
   grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: space.xs },
   sheetHead: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH + 4 },

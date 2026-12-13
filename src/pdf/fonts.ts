@@ -1,5 +1,6 @@
 /**
- * The PDF timesheet's fonts (DM Mono, SIL OFL, assets/fonts) and text
+ * The PDF timesheet's fonts (DM Mono Plain Zero, the app's own face: DM
+ * Mono, SIL OFL, with a plain zero; store/plainzero.py) and text
  * measuring with fontkit, exactly the way pdf-lib measures when it sets the
  * text: glyph advances, no kerning, no ligatures. Pure; the app hands in
  * the bytes (pageAssets.ts), the tests read them from disk.
@@ -11,8 +12,8 @@ export type FontBytes = Record<FontKey, Uint8Array>;
 
 /** The files behind each key, under assets/fonts. */
 export const FONT_FILES: Record<FontKey, string> = {
-  regular: 'DMMono-Regular.ttf',
-  medium: 'DMMono-Medium.ttf',
+  regular: 'DMMonoPlainZero-Regular.ttf',
+  medium: 'DMMonoPlainZero-Medium.ttf',
 };
 
 /** OpenType features off, so measured widths are what pdf-lib sets. */

@@ -43,7 +43,8 @@ export default function Calculator() {
       <View style={{ minHeight: 48, justifyContent: 'center' }}>
         <Heading theme={theme}>Calculator</Heading>
       </View>
-      <Fine theme={theme}>Type in and out times to total a time card. Nothing here is saved.</Fine>
+      {/* Build 2: the format is said here; the first row no longer holds example times that looked typed in. */}
+      <Fine theme={theme}>Type in and out times, like 8 or 815 for 8:15, and the break in minutes. Nothing here is saved.</Fine>
 
       <Card theme={theme} style={styles.total}>
         <View style={{ flex: 1 }} accessible accessibilityLiveRegion="polite" accessibilityLabel={`Total ${formatHours(total.minutes)}, ${decimalHoursText(total.minutes)}${rateCents ? `, pay ${formatMoney(total.cents, data.locale.currency, loc)}` : ''}`}>
@@ -88,13 +89,11 @@ export default function Calculator() {
             <View key={i} style={{ gap: 2 }}>
               <View style={styles.row}>
                 <Text style={[type.strong, styles.dayCol, { color: theme.ink, fontSize: 15 }]}>{dayName(i)}</Text>
-                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} in`} text={r.inText} onText={(t) => edit(i, { inText: t })} pm={a.pm} fixed={a.fixed} onPm={(v) => edit(i, { inPm: v })} h12={h12} placeholder={i === 0 ? (h12 ? '8:00' : '08:00') : ''} />
-                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} out`} text={r.outText} onText={(t) => edit(i, { outText: t })} pm={b.pm} fixed={b.fixed} onPm={(v) => edit(i, { outPm: v })} h12={h12} placeholder={i === 0 ? (h12 ? '4:30' : '16:30') : ''} />
+                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} in`} text={r.inText} onText={(t) => edit(i, { inText: t })} pm={a.pm} fixed={a.fixed} onPm={(v) => edit(i, { inPm: v })} h12={h12} placeholder="" />
+                <TimeField compact theme={theme} label={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} out`} text={r.outText} onText={(t) => edit(i, { outText: t })} pm={b.pm} fixed={b.fixed} onPm={(v) => edit(i, { outPm: v })} h12={h12} placeholder="" />
                 <TextInput
                   value={r.breakText}
                   onChangeText={(t) => edit(i, { breakText: t })}
-                  placeholder={i === 0 ? '0' : ''}
-                  placeholderTextColor={theme.inkFaint}
                   keyboardType="number-pad"
                   maxLength={4}
                   accessibilityLabel={`${WEEKDAYS[(data.prefs.weekStart + i) % 7]} break in minutes`}

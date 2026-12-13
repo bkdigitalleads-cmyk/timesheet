@@ -8,7 +8,7 @@ import { lockInUse } from './gates';
 import Glyph from './ui/Glyph';
 import { Main, ModalCover } from './ui/Kit';
 
-const LockCtx = createContext<{ locked: boolean; unlock: () => void }>({ locked: false, unlock: () => {} });
+const LockCtx = createContext<{ locked: boolean; unlock: () => void; why: string | null }>({ locked: false, unlock: () => {}, why: null });
 
 /**
  * The Face ID lock (Pro), from Attend's LockGate: when on, the app is
@@ -24,15 +24,21 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
   const [locked, setLocked] = useState(on);
   const busy = useRef(false);
   const wasBackground = useRef(false);
+  // Build 2: a try that fails says so under the button, so a tap never ends in nothing. A cancel needs no words.
+  const [why, setWhy] = useState<string | null>(null);
 
   const unlock = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    setWhy(null);
     try {
       const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Open Timesheet' });
       if (res.success) setLocked(false);
+      else if (res.error === 'not_enrolled' || res.error === 'passcode_not_set' || res.error === 'not_available') setWhy('Face ID and the passcode are off on this iPhone. Turn one on in the Settings app to open Timesheet.');
+      else if (res.error === 'lockout') setWhy('Face ID is locked for now. Open the iPhone with its passcode, then try again.');
+      else if (!/cancel/.test(res.error ?? '')) setWhy('Face ID did not open Timesheet. Try again.');
     } catch {
-      // stays locked; the button tries again
+      setWhy('Face ID did not open Timesheet. Try again.');
     } finally {
       busy.current = false;
     }
@@ -64,7 +70,7 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
 
   const isLocked = on && locked;
   return (
-    <LockCtx.Provider value={{ locked: isLocked, unlock }}>
+    <LockCtx.Provider value={{ locked: isLocked, unlock, why }}>
       <ModalCover.Provider value={LockOverlay}>
       <View style={{ flex: 1 }} accessibilityElementsHidden={isLocked} importantForAccessibility={isLocked ? 'no-hide-descendants' : 'auto'}>
         {children}
@@ -82,7 +88,7 @@ export function useLocked(): boolean {
 /** The unlock screen. Drawn over the root view, and by each Modal that shows hours (iOS puts Modals above the root). */
 export function LockOverlay() {
   const theme = useTheme();
-  const { locked, unlock } = useContext(LockCtx);
+  const { locked, unlock, why } = useContext(LockCtx);
   if (!locked) return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.box, { backgroundColor: theme.bg }]} accessibilityViewIsModal>
@@ -92,6 +98,11 @@ export function LockOverlay() {
       <View style={{ alignSelf: 'stretch', marginTop: space.l }}>
         <Main theme={theme} label="Open with Face ID" onPress={unlock} />
       </View>
+      {why ? (
+        <Text style={[type.body, { color: theme.ink, textAlign: 'center' }]} accessibilityLiveRegion="polite">
+          {why}
+        </Text>
+      ) : null}
     </View>
   );
 }

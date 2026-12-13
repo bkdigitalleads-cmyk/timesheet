@@ -27,12 +27,12 @@ import ShiftEditor from './src/screens/ShiftEditor';
 import PaywallModal from './src/screens/Paywall';
 import Intro, { TrialSteps } from './src/screens/Intro';
 import TabBar, { Tab } from './src/ui/TabBar';
-import { Fine, Main, Sheet, Toast, WhyContext } from './src/ui/Kit';
+import { Banner, Fine, Main, NoticeContext, Sheet, WhyContext } from './src/ui/Kit';
 
 function Shell() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, notice, isPro, askPro, say } = useApp();
+  const { ready, isPro, askPro } = useApp();
   const data = useData();
   const [tab, setTab] = useState<Tab>('clock');
   const [stack, setStack] = useState<Over[]>([]);
@@ -104,11 +104,14 @@ function Shell() {
   }
 
   if (!onboarded) {
+    // The upgrade screen is a cover drawn in the app (Paywall.tsx): mounted last, outside the padded view, so it covers everything.
     return (
-      <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
-        <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-        {step === 'intro' && <Intro onDone={() => setStep('trial')} />}
-        {(step === 'trial' || step === 'paywall') && <TrialSteps onDone={openOnboardingPaywall} />}
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        <View style={{ flex: 1, paddingTop: insets.top }}>
+          <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+          {step === 'intro' && <Intro onDone={() => setStep('trial')} />}
+          {(step === 'trial' || step === 'paywall') && <TrialSteps onDone={openOnboardingPaywall} />}
+        </View>
         <PaywallModal privacyUrl={PRIVACY_URL} onboarding />
       </View>
     );
@@ -136,21 +139,25 @@ function Shell() {
 
   return (
     <NavContext.Provider value={nav}>
-      <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
-        <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-        <View style={{ flex: 1 }}>{body}</View>
-        {top == null ? <TabBar theme={theme} tab={tab} onTab={nav.setTab} /> : null}
-        <Toast theme={theme} text={notice} top={insets.top} />
-        <ShiftEditor shift={editing.shift} day={editing.day} visible={editing.open} onClose={() => setEditing((e) => ({ ...e, open: false }))} />
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        <View style={{ flex: 1, paddingTop: insets.top }}>
+          <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+          <View style={{ flex: 1 }}>{body}</View>
+          {/* In its own space between the screen and the tab bar: it never covers the header or a button (Kit.tsx Banner). */}
+          <Banner theme={theme} bottom={top == null ? 0 : insets.bottom} />
+          {top == null ? <TabBar theme={theme} tab={tab} onTab={nav.setTab} /> : null}
+          <ShiftEditor shift={editing.shift} day={editing.day} visible={editing.open} onClose={() => setEditing((e) => ({ ...e, open: false }))} />
+          <Sheet theme={theme} visible={claim} onClose={() => setClaim(false)} title="Timesheet is free.">
+            <View style={{ gap: space.l, paddingBottom: space.s }}>
+              <Fine theme={theme} style={{ fontSize: 17, lineHeight: 23 }}>
+                Clocking in and out, shifts by hand, this week’s hours and pay, the calculator and your first PDF timesheet, for as long as you like. Pro adds more jobs, overtime, pay periods, past weeks and every export.
+              </Fine>
+              <Main theme={theme} label="Go to the clock" onPress={() => setClaim(false)} />
+            </View>
+          </Sheet>
+        </View>
+        {/* Last, outside the padded view: the upgrade screen covers every screen above (Paywall.tsx). The Face ID cover is drawn after the app (LockGate) and stays on top. */}
         <PaywallModal privacyUrl={PRIVACY_URL} />
-        <Sheet theme={theme} visible={claim} onClose={() => setClaim(false)} title="Timesheet is free.">
-          <View style={{ gap: space.l, paddingBottom: space.s }}>
-            <Fine theme={theme} style={{ fontSize: 17, lineHeight: 23 }}>
-              Clocking in and out, shifts by hand, this week’s hours and pay, the calculator and your first PDF timesheet, for as long as you like. Pro adds more jobs, overtime, pay periods, past weeks and every export.
-            </Fine>
-            <Main theme={theme} label="Go to the clock" onPress={() => setClaim(false)} />
-          </View>
-        </Sheet>
       </View>
     </NavContext.Provider>
   );
@@ -158,13 +165,16 @@ function Shell() {
 
 /** Hands Pro and the notice line from the app state to the data layer and the buttons. */
 function WithData({ children }: { children: React.ReactNode }) {
-  const { isPro, say } = useApp();
+  const { isPro, say, notice, hush } = useApp();
+  const banner = React.useMemo(() => ({ text: notice, dismiss: hush }), [notice, hush]);
   return (
+    <NoticeContext.Provider value={banner}>
     <WhyContext.Provider value={say}>
       <DataProvider isPro={isPro}>
         <LockGate>{children}</LockGate>
       </DataProvider>
     </WhyContext.Provider>
+    </NoticeContext.Provider>
   );
 }
 

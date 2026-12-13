@@ -13,8 +13,8 @@ import type { Measure } from './pdf/layout';
 import { writePdf } from './pdf/pdf';
 
 const MODULES: Record<FontKey, number> = {
-  regular: require('../assets/fonts/DMMono-Regular.ttf'),
-  medium: require('../assets/fonts/DMMono-Medium.ttf'),
+  regular: require('../assets/fonts/DMMonoPlainZero-Regular.ttf'),
+  medium: require('../assets/fonts/DMMonoPlainZero-Medium.ttf'),
 };
 
 export interface PageKit {

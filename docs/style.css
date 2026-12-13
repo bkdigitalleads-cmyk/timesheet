@@ -1,4 +1,4 @@
-@font-face { font-family:"DM Mono"; src:url("fonts/DMMono-Medium.ttf") format("truetype"); font-weight:500; font-display:swap; }
+@font-face { font-family:"DM Mono"; src:url("fonts/DMMonoPlainZero-Medium.ttf") format("truetype"); font-weight:500; font-display:swap; }
 :root { --wall:#F4F1EA; --card:#FFFDF8; --ink:#16130F; --soft:#4E4840; --faint:#6E665C; --rule:#DDD7CB; --stamp:#C2361B; --onstamp:#FFFFFF; }
 @media (prefers-color-scheme: dark) {
   :root { --wall:#12100D; --card:#1C1915; --ink:#F3EEE4; --soft:#BDB4A6; --faint:#8E8578; --rule:#332E27; --stamp:#FF7452; --onstamp:#1E0904; }
