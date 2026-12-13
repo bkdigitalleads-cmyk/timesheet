@@ -46,6 +46,11 @@ export function formatDate(d: DayKey | number, locale = 'en-US', shift = 0): str
   return fmt(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(instant(d, shift));
 }
 
+/** "December 2026" */
+export function formatMonth(d: DayKey, locale = 'en-US'): string {
+  return fmt(locale, { month: 'long', year: 'numeric' }).format(instant(d));
+}
+
 /** "Mon" */
 export function formatWeekday(d: DayKey | number, locale = 'en-US'): string {
   return fmt(locale, { weekday: 'short' }).format(instant(d));

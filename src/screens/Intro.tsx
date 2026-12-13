@@ -7,6 +7,7 @@ import { getTrialEligibleIds, trialLabel } from '../trial';
 import { requestReminderPermission } from '../reminder';
 import { trialLength, trialPlan, type PlanType } from '../offer';
 import { setTrialShown } from '../onboardingTrial';
+import { STORE_WAIT_MS, withTimeout } from '../proGate';
 import { useData } from '../data';
 import { dayKeyOf, formatHours, runningText, weekdayOf } from '../time';
 import { weekContaining } from '../periods';
@@ -24,7 +25,7 @@ import { Card, Line, Main, Punch } from '../ui/Kit';
 
 /**
  * First launch, in this order (App.tsx runs it):
- *   1-3. three short screens: clock in with one tap; see your hours and
+ *   1-3. three short screens: clock in and out with one tap; see your hours and
  *        pay for the week; hand in a clean timesheet
  *   a.   TrialSteps "Try it free"            } only when RevenueCat says this
  *   b.   TrialSteps the reminder screen      } Apple ID can get the free trial
@@ -33,7 +34,7 @@ import { Card, Line, Main, Punch } from '../ui/Kit';
  * notification on screen b, and only when a free trial is on offer.
  */
 export const PAGES: { title: string; line: string; show: 'punch' | 'week' | 'sheet' }[] = [
-  { title: 'Clock in with one tap.', line: 'Tap when you start and again when you finish. Add an unpaid break with one more tap.', show: 'punch' },
+  { title: 'Clock in and out with one tap.', line: 'Tap when you start and again when you finish. Add an unpaid break with one more tap.', show: 'punch' },
   { title: 'See your hours and pay for the week.', line: 'Every day’s hours, any overtime and an estimate of gross pay, always up to date.', show: 'week' },
   { title: 'Hand in a clean timesheet.', line: 'A PDF or a spreadsheet with your name, the job and every shift. Everything stays on your iPhone.', show: 'sheet' },
 ];
@@ -57,9 +58,9 @@ async function loadTrialOffer(): Promise<TrialOffer | null> {
   return { plan, length: trialLength(pkg.product.introPrice)!, then: `${pkg.product.priceString} a ${plan === 'ANNUAL' ? 'year' : 'week'}` };
 }
 
-/** Starts the eligibility check early; it is ready long before the trial screen. */
+/** Starts the eligibility check early; it is ready long before the trial screen. A store that does not answer in 10 seconds means no trial screen (build 2: never a spinner forever). */
 function trialOffer(): Promise<TrialOffer | null> {
-  if (!offerPromise) offerPromise = loadTrialOffer().catch(() => null);
+  if (!offerPromise) offerPromise = withTimeout(loadTrialOffer(), STORE_WAIT_MS, null);
   return offerPromise;
 }
 
@@ -213,9 +214,14 @@ export function TrialSteps({ onDone }: { onDone: () => void }) {
       waiting={waiting}
       onPress={async () => {
         setWaiting(true);
-        await requestReminderPermission();
-        setWaiting(false);
-        onDone();
+        try {
+          await requestReminderPermission();
+        } catch {
+          // No reminder; the upgrade screen still comes next.
+        } finally {
+          setWaiting(false);
+          onDone();
+        }
       }}
     />
   );

@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState as RNAppState } from 'react-native';
+import { AccessibilityInfo, AppState as RNAppState } from 'react-native';
 import { initPurchases, getIsPro, checkPro, onProChange } from './purchases';
 import { syncTrialReminder } from './reminder';
 import { hasSandboxPro } from './testing';
 import { kvGet, kvSet } from './store';
 import type { PaywallReason } from './gates';
+import { createProGate } from './proGate';
 
 export const ONBOARDED_KEY = 'flag.onboarded';
 /** Test builds only: Pro is ignored on this phone while this is on. */
@@ -24,6 +25,8 @@ interface AppState {
   hidePaywall: () => void;
   notice: string | null;
   say: (text: string) => void;
+  /** Dismisses the banner (a tap on it). */
+  hush: () => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -34,14 +37,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [sandbox, setSandbox] = useState(false);
   const [actFree, setActFreeState] = useState(false);
   const [paywall, setPaywall] = useState<PaywallReason | null>(null);
-  const resolver = useRef<((v: boolean) => void) | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const say = useCallback((text: string) => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     setNotice(text);
+    AccessibilityInfo.announceForAccessibility(text);
     noticeTimer.current = setTimeout(() => setNotice(null), 3200);
+  }, []);
+
+  const hush = useCallback(() => {
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    setNotice(null);
   }, []);
 
   useEffect(() => {
@@ -96,22 +104,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const proRef = useRef(isPro);
   proRef.current = isPro;
 
-  const askPro = useCallback((reason: PaywallReason) => {
-    if (proRef.current) return Promise.resolve(true);
-    resolver.current?.(false);
-    return new Promise<boolean>((resolve) => {
-      resolver.current = resolve;
-      setPaywall(reason);
-    });
-  }, []);
-
-  const hidePaywall = useCallback(() => {
-    setPaywall(null);
-    const r = resolver.current;
-    resolver.current = null;
-    // After the purchase sets Pro, on the next tick.
-    setTimeout(() => r?.(proRef.current), 0);
-  }, []);
+  // src/proGate.ts: every locked tap shows the upgrade screen, and a newer tap
+  // answers an older one, so no tap can wait on a screen that never opened.
+  const gate = useRef(createProGate<PaywallReason>({ isPro: () => proRef.current, show: setPaywall })).current;
+  const askPro = useCallback((reason: PaywallReason) => gate.ask(reason), [gate]);
+  const hidePaywall = useCallback(() => gate.closed(), [gate]);
 
   const setIsPro = useCallback(
     (v: boolean) => {
@@ -143,8 +140,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hidePaywall,
       notice,
       say,
+      hush,
     }),
-    [ready, isPro, setIsPro, testBuild, actFree, setActFree, paywall, askPro, hidePaywall, notice, say]
+    [ready, isPro, setIsPro, testBuild, actFree, setActFree, paywall, askPro, hidePaywall, notice, say, hush]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

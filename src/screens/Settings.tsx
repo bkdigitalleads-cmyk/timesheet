@@ -62,7 +62,7 @@ export default function Settings({ onReplayOnboarding }: { onReplayOnboarding: (
         return;
       }
       const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn on the lock' }).catch(() => ({ success: false }));
-      if (!res.success) return;
+      if (!res.success) return say('Face ID did not finish, so the lock stays off.');
     }
     data.setPrefs({ lock: v });
     say(v ? 'Lock on.' : 'Lock off.');
@@ -129,7 +129,7 @@ export default function Settings({ onReplayOnboarding }: { onReplayOnboarding: (
               glyph="trash"
               label="Remove the sample week"
               sub="Takes out only the made-up shifts"
-              onPress={() => data.removeSample().then(() => say('Sample week removed.'))}
+              onPress={() => data.removeSample().then(() => say('Sample week removed.'), () => say('The sample week was not removed. Try again.'))}
               right={<View />}
             />
           ) : (
@@ -139,10 +139,13 @@ export default function Settings({ onReplayOnboarding }: { onReplayOnboarding: (
               label="Add a sample week"
               sub="Five made-up shifts this week, to try the app"
               onPress={() =>
-                data.addSample().then(() => {
-                  say('Sample week added.');
-                  nav.setTab('week');
-                })
+                data.addSample().then(
+                  () => {
+                    say('Sample week added.');
+                    nav.setTab('week');
+                  },
+                  () => say('The sample week was not added. Try again.')
+                )
               }
               right={<View />}
             />
@@ -188,11 +191,11 @@ export default function Settings({ onReplayOnboarding }: { onReplayOnboarding: (
           <Tag theme={theme}>Testing (test builds only)</Tag>
           <Card theme={theme}>
             <Line theme={theme} first label="Act as a free user" right={<Switch value={actFree} onValueChange={(v) => setActFree(v)} />} />
-            <Line theme={theme} label="Add the sample week" onPress={() => data.addSample().then(() => say('Sample week added.'))} right={<View />} />
+            <Line theme={theme} label="Add the sample week" onPress={() => data.addSample().then(() => say('Sample week added.'), () => say('The sample week was not added. Try again.'))} right={<View />} />
             <Line
               theme={theme}
               label="Reset the free PDF count"
-              onPress={() => data.resetPdfs().then(() => say('The first PDF is free again.'))}
+              onPress={() => data.resetPdfs().then(() => say('The first PDF is free again.'), () => say('The count was not reset. Try again.'))}
               right={<View />}
             />
             <Line

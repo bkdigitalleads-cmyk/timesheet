@@ -93,6 +93,35 @@ export function addDays(k: DayKey, n: number): DayKey {
   return keyFromNumber(dayNumber(k) + n);
 }
 
+/** The first date of the month `k` is in. */
+export function monthStart(k: DayKey): DayKey {
+  return `${k.slice(0, 7)}-01`;
+}
+
+/** The first date of the month `n` months from the one `k` is in. */
+export function addMonths(k: DayKey, n: number): DayKey {
+  const p = parseDayKey(monthStart(k));
+  if (!p) throw new Error(`Not a date: ${k}`);
+  return keyFromParts(p.y, p.m + n, 1);
+}
+
+/**
+ * The month calendar in the shift editor (build 2): the month `k` is in,
+ * as weeks of seven from `weekStart`, each cell a date of that month or
+ * null before the 1st and after the last. Calendar dates only, no clocks.
+ */
+export function monthGrid(k: DayKey, weekStart: number): (DayKey | null)[][] {
+  const first = monthStart(k);
+  const p = parseDayKey(first)!;
+  const lead = (weekdayOf(first) - weekStart + 7) % 7;
+  const cells: (DayKey | null)[] = Array.from({ length: lead }, () => null);
+  for (let d = 1; d <= daysInMonth(p.y, p.m); d++) cells.push(keyFromParts(p.y, p.m, d));
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks: (DayKey | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
 /** 0 for Sunday to 6 for Saturday. */
 export function weekdayOf(k: DayKey): number {
   return new Date(dayNumber(k) * DAY).getUTCDay();
@@ -186,6 +215,48 @@ export function parseClock(text: string, pm?: boolean | null): ParsedClock | nul
   if (h > 23) return null;
   if (pm != null && h >= 1 && h <= 12 && !lead) return { min: ((h % 12) + (pm ? 12 : 0)) * 60 + mi, fixed: false };
   return { min: h * 60 + mi, fixed: pm != null };
+}
+
+/**
+ * Build 2: the colon appears by itself while a time is typed, so 8:15 is
+ * typed as 815. `prev` is the field before the keystroke, `next` after it;
+ * the result is what the field shows. Digits alone take a colon before the
+ * last two once there are three ("815" is 8:15, "1230" is 12:30), and two
+ * digits that cannot be an hour ("81") show 8:1 on the way to 8:15, and
+ * three that cannot be one hour digit and two of minutes ("164") show
+ * 16:4 on the way to 16:45. A colon
+ * typed by hand is kept ("8:15", "12:30", "8:"), as is an a or p at the end
+ * ("630p" shows 6:30p). Backspace over the colon also takes the digit before
+ * it, so deleting is never stuck. Anything else is left as typed, for
+ * parseClock to judge.
+ */
+export function typeTime(prev: string, next: string): string {
+  const t = String(next ?? '').replace(/\./g, ':');
+  const m = /^(\s*)([\d:]*)(\s*[aApP][mM]?\.?)?$/.exec(t);
+  if (!m) return next;
+  const body = m[2];
+  const suffix = (m[3] ?? '').trim();
+  const digits = body.replace(/:/g, '');
+  const was = String(prev ?? '').replace(/\./g, ':');
+  // Backspace over the colon: the digits are unchanged and the colon is gone.
+  const wasBody = /^[\d:]*/.exec(was.trim())?.[0] ?? '';
+  if (wasBody.includes(':') && wasBody.indexOf(':') < wasBody.length - 1 && !body.includes(':') && wasBody.replace(/:/g, '') === digits && body.length === wasBody.length - 1) {
+    const at = wasBody.indexOf(':');
+    return auto(wasBody.slice(0, Math.max(0, at - 1)) + wasBody.slice(at + 1)) + suffix;
+  }
+  const parts = body.split(':');
+  // A colon where it belongs (an hour of one or two digits, minutes of up to two) stays as typed.
+  if (parts.length === 2 && parts[0].length >= 1 && parts[0].length <= 2 && parts[1].length <= 2) return body + suffix;
+  return auto(digits) + suffix;
+}
+
+function auto(digits: string): string {
+  const d = digits.replace(/\D/g, '').slice(0, 4);
+  if (d.length <= 1) return d;
+  if (d.length === 2) return Number(d) > 23 ? `${d[0]}:${d[1]}` : d;
+  // Three digits: one hour digit, unless that leaves minutes past 59 or the hour starts with 0 ("164" is on its way to 16:45).
+  if (d.length === 3 && (d[0] === '0' || Number(d.slice(1)) > 59) && Number(d.slice(0, 2)) <= 23) return `${d.slice(0, 2)}:${d[2]}`;
+  return `${d.slice(0, d.length - 2)}:${d.slice(-2)}`;
 }
 
 /** "8:30" (24 hour) or "8:30 AM" (12 hour) for a minute of the day, in the phone's style but without Intl, for fields. */

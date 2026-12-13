@@ -160,6 +160,12 @@ export default function Export({ onBack, period: given, jobId: givenJob }: { onB
         </Fine>
       </ScrollView>
       <View style={[styles.foot, { borderTopColor: theme.rule, backgroundColor: theme.card }]}>
+        {/* Build 2: said on the screen while it is empty, not only after a tap on a dimmed button. */}
+        {empty ? (
+          <Text style={[type.strong, { color: theme.ink, textAlign: 'center' }]} accessibilityLiveRegion="polite" testID="export-empty">
+            {emptyWhy}
+          </Text>
+        ) : null}
         <Main theme={theme} label="Share PDF" glyph="share" doneLabel="Saved as PDF" state={pdfState} onPress={() => runPdf(() => makePdf('share'))} disabled={empty || !pages} why={empty ? emptyWhy : 'The page is still being drawn.'} />
         <View style={styles.row}>
           <Ghost theme={theme} grow label="Print" glyph="print" state={printState} doneLabel="Sent" onPress={() => runPrint(() => makePdf('print'))} disabled={empty || !pages} why={empty ? emptyWhy : 'The page is still being drawn.'} />

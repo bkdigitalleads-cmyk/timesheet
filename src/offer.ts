@@ -20,12 +20,17 @@ export interface IntroLike {
   periodUnit: string;
 }
 
-/** "3 days" for a free trial, or null when the intro offer is not free. */
+/**
+ * "3 days" for a free trial, or null when the intro offer is not free.
+ * StoreKit reports a one week trial as 1 WEEK; it reads "7 days" (build 2),
+ * so it matches Weekly's "3 days free" everywhere it shows.
+ */
 export function trialLength(intro: IntroLike | null | undefined): string | null {
   if (!intro || intro.price !== 0 || !(intro.periodNumberOfUnits > 0)) return null;
-  const n = intro.periodNumberOfUnits;
   const unit = intro.periodUnit.toLowerCase();
-  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+  const n = unit === 'week' ? intro.periodNumberOfUnits * 7 : intro.periodNumberOfUnits;
+  const word = unit === 'week' ? 'day' : unit;
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
 /** "3 days free", only when the trial exists and this Apple ID can still get it. */

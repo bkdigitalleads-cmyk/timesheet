@@ -113,8 +113,8 @@ const CONCEPTS = {
     <text x="512" y="800" text-anchor="middle" font-family="IconMono" font-size="236" fill="${STAMP}" letter-spacing="-8">5:OO</text>`,
 };
 
-/** DM Mono Medium (SIL OFL, assets/fonts), inlined so the numerals render the same everywhere. */
-const FONT = `<style>@font-face{font-family:IconMono;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(__dirname, '..', 'assets/fonts/DMMono-Medium.ttf')).toString('base64')}) format('truetype')}</style>`;
+/** DM Mono Medium as released (SIL OFL, store/fonts; the icon keeps its slashed-zero source, and uses capital O), inlined so the numerals render the same everywhere. */
+const FONT = `<style>@font-face{font-family:IconMono;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(__dirname, '..', 'store/fonts/DMMono-Medium.ttf')).toString('base64')}) format('truetype')}</style>`;
 
 /** Until Brian picks: card stock with a plain vermilion square. Not a concept, just something to build with. */
 const STAND_IN = () => `<rect width="1024" height="1024" fill="${STOCK}"/><rect x="312" y="312" width="400" height="400" rx="48" fill="${STAMP}"/>`;

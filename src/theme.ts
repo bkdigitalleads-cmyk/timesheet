@@ -93,7 +93,9 @@ export const radius = { card: 14, small: 10, button: 16, punch: 28 };
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 };
 
 /**
- * DM Mono (SIL OFL): every figure, every time and every label is the same
+ * DM Mono Plain Zero (DM Mono, SIL OFL, with a plain zero since build 2:
+ * the slashed zero read as another character in 8:00 and $0.00; built by
+ * store/plainzero.py): every figure, every time and every label is the same
  * width, like a time clock's print, so a running clock never jitters and
  * columns line up. Sentences and titles are the system font, which follows
  * Dynamic Type.
@@ -137,6 +139,6 @@ export const ACTION = 56;
 
 /** UI font files for useFonts in App.tsx. The PDF preview uses the same names. */
 export const UI_FONT_FILES = {
-  [fonts.mono]: require('../assets/fonts/DMMono-Regular.ttf'),
-  [fonts.monoMedium]: require('../assets/fonts/DMMono-Medium.ttf'),
+  [fonts.mono]: require('../assets/fonts/DMMonoPlainZero-Regular.ttf'),
+  [fonts.monoMedium]: require('../assets/fonts/DMMonoPlainZero-Medium.ttf'),
 };

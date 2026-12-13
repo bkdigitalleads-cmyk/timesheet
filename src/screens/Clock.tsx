@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme, radius, space, type } from '../theme';
 import { useData } from '../data';
@@ -49,18 +49,28 @@ export default function Clock() {
   const last = lastFinished(data.shifts);
   const showPay = !sum.missingRate && sum.totals.cents > 0;
 
+  // One punch at a time; a write that fails says so (build 2: no tap ends in nothing).
+  const punching = useRef(false);
   const punch = async () => {
+    if (punching.current) return;
+    punching.current = true;
     punchHaptic();
-    if (run) {
-      const saved = await data.clockOut();
-      if (saved) {
-        savedHaptic();
-        say(`Clocked out. ${formatHours(workedMinutes(saved, saved.end!), style)} saved.`);
-      } else say('Clocked out in the same minute, so nothing was saved.');
-      return;
+    try {
+      if (run) {
+        const saved = await data.clockOut();
+        if (saved) {
+          savedHaptic();
+          say(`Clocked out. ${formatHours(workedMinutes(saved, saved.end!), style)} saved.`);
+        } else say('Clocked out in the same minute, so nothing was saved.');
+        return;
+      }
+      const r = await data.clockIn();
+      if (!r.ok) say(r.why);
+    } catch {
+      say(run ? 'Clock out did not save. Try again.' : 'Clock in did not save. Try again.');
+    } finally {
+      punching.current = false;
     }
-    const r = await data.clockIn();
-    if (!r.ok) say(r.why);
   };
 
   const runJob = run ? jobOf(run.jobId) : job;
@@ -109,7 +119,7 @@ export default function Clock() {
             label="Unpaid break"
             value={BREAKS.includes(run.breakMin) ? run.breakMin : null}
             options={(BREAKS.includes(run.breakMin) ? BREAKS : [...BREAKS, run.breakMin].sort((a, b) => a - b)).map((m) => ({ id: m, label: breakLabel(m) }))}
-            onChange={(m) => data.setBreak(m)}
+            onChange={(m) => data.setBreak(m).catch(() => say('The break did not save. Try again.'))}
           />
           {isLongRunning(run, now) ? (
             <Card theme={theme} style={{ padding: space.l, gap: space.m, marginTop: space.s }}>
@@ -183,8 +193,9 @@ export default function Clock() {
             label="Add a job"
             glyph={canAddJob(isPro, data.jobs.length) ? 'plus' : 'lock'}
             onPress={async () => {
-              if (!canAddJob(isPro, data.jobs.length) && !(await askPro('job'))) return;
+              // The sheet is an iOS modal above the app, so it closes first; the upgrade screen is drawn in the app (Paywall.tsx).
               setPicking(false);
+              if (!canAddJob(isPro, data.jobs.length) && !(await askPro('job'))) return;
               nav.push({ name: 'jobs' });
             }}
           />

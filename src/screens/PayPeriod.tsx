@@ -23,7 +23,7 @@ export function ordinal(n: number): string {
 export default function PayPeriod({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const data = useData();
-  const { isPro, askPro } = useApp();
+  const { isPro, askPro, say } = useApp();
   const loc = data.locale.tag;
   const today = dayKeyOf(data.now);
   const p = data.prefs;
@@ -89,19 +89,33 @@ export default function PayPeriod({ onBack }: { onBack: () => void }) {
         {shown.kind === 'semimonthly' ? (
           <View>
             <Tag theme={theme}>Starts on</Tag>
-            <Stepper theme={theme} label="Start days" text={`${ordinal(shown.day)} and ${ordinal(shown.day + 15)}`} onPrev={() => data.setPrefs({ period: { kind: 'semimonthly', day: Math.max(SEMIMONTHLY_DAYS.min, shown.day - 1) } })} onNext={() => data.setPrefs({ period: { kind: 'semimonthly', day: Math.min(SEMIMONTHLY_DAYS.max, shown.day + 1) } })} />
+            {/* At either end a tap says why instead of doing nothing (build 2). */}
+            <Stepper
+              theme={theme}
+              label="Start days"
+              text={`${ordinal(shown.day)} and ${ordinal(shown.day + 15)}`}
+              onPrev={() => (shown.day <= SEMIMONTHLY_DAYS.min ? say(`The earliest start days are the ${ordinal(SEMIMONTHLY_DAYS.min)} and ${ordinal(SEMIMONTHLY_DAYS.min + 15)}.`) : data.setPrefs({ period: { kind: 'semimonthly', day: shown.day - 1 } }))}
+              onNext={() => (shown.day >= SEMIMONTHLY_DAYS.max ? say(`The latest start days are the ${ordinal(SEMIMONTHLY_DAYS.max)} and ${ordinal(SEMIMONTHLY_DAYS.max + 15)}.`) : data.setPrefs({ period: { kind: 'semimonthly', day: shown.day + 1 } }))}
+            />
           </View>
         ) : null}
         {shown.kind === 'monthly' ? (
           <View>
             <Tag theme={theme}>Starts on</Tag>
-            <Stepper theme={theme} label="Start day" text={`The ${ordinal(shown.day)}`} onPrev={() => data.setPrefs({ period: { kind: 'monthly', day: Math.max(MONTHLY_DAYS.min, shown.day - 1) } })} onNext={() => data.setPrefs({ period: { kind: 'monthly', day: Math.min(MONTHLY_DAYS.max, shown.day + 1) } })} />
+            <Stepper
+              theme={theme}
+              label="Start day"
+              text={`The ${ordinal(shown.day)}`}
+              onPrev={() => (shown.day <= MONTHLY_DAYS.min ? say(`The earliest start day is the ${ordinal(MONTHLY_DAYS.min)}.`) : data.setPrefs({ period: { kind: 'monthly', day: shown.day - 1 } }))}
+              onNext={() => (shown.day >= MONTHLY_DAYS.max ? say(`The latest start day is the ${ordinal(MONTHLY_DAYS.max)}, so every month has it.`) : data.setPrefs({ period: { kind: 'monthly', day: shown.day + 1 } }))}
+            />
           </View>
         ) : null}
 
         <View>
           <Tag theme={theme}>{shown.kind === 'weekly' ? 'Week starts on' : 'Week view starts on'}</Tag>
-          <Chips theme={theme} label="Week starts on" value={p.weekStart} onChange={setWeekStart} options={WEEKDAYS.map((w, i) => ({ id: i, label: w.slice(0, 3) }))} />
+          {/* Build 2: all seven in one row (they wrapped and left Sat alone on a 393 point phone). */}
+          <Chips theme={theme} fill label="Week starts on" value={p.weekStart} onChange={setWeekStart} options={WEEKDAYS.map((w, i) => ({ id: i, label: w.slice(0, 3), a11y: w }))} />
         </View>
 
         <Card theme={theme}>

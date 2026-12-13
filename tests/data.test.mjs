@@ -113,24 +113,24 @@ test('a PDF timesheet: one page for a week, the name and job at top, totals, the
   ];
   const rules = { daily: true, dailyAfter: 480, weekly: true, weeklyAfter: 2400, multiplier: 150 };
   const splits = PAY.splitShifts(shifts, rules, 0, at(2026, 12, 13));
-  const sh = SHEET.buildSheet({ name: 'Dana Ortiz', job: { id: 'a', name: 'Corner Bakery', rateCents: 1800, color: 'slate', position: 0, createdAt: 0 }, period, shifts, splits, overtime: rules, currency: 'USD', locale: 'en-US' });
+  const sh = SHEET.buildSheet({ name: 'Dana Ortiz', job: { id: 'a', name: 'Bakery', rateCents: 1800, color: 'slate', position: 0, createdAt: 0 }, period, shifts, splits, overtime: rules, currency: 'USD', locale: 'en-US' });
   const pages = L.layoutSheet(k.measure, sh, 'letter');
   assert.equal(pages.length, 1);
   const words = pages[0].ops.filter((o) => o.k === 'text').map((o) => o.text).join('\n');
-  for (const w of ['Dana Ortiz', 'Corner Bakery', 'Gross pay*', 'Signature']) assert.ok(words.includes(w), w);
+  for (const w of ['Dana Ortiz', 'Bakery', 'Gross pay*', 'Signature']) assert.ok(words.includes(w), w);
   assert.ok(!/Timesheet Pro|github|bkdigitalleads|Page 1 of/i.test(words));
   for (const o of pages[0].ops) if (o.k === 'text') assert.ok(o.x >= 0 && o.x + k.measure.width(o.text, o.font, o.size) <= pages[0].width + 0.5 && o.y <= pages[0].height, `inside the page: ${o.text}`);
 
-  const bytes = await PDF.writePdf(pages, k.bytes, { title: 'Dana Ortiz, Corner Bakery, Dec 6 to 12, 2026', subject: 'Timesheet' });
+  const bytes = await PDF.writePdf(pages, k.bytes, { title: 'Dana Ortiz, Bakery, Dec 6 to 12, 2026', subject: 'Timesheet' });
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
   assert.equal(doc.getPageCount(), 1);
   assert.equal(doc.getCreator() ?? '', '');
   assert.equal(doc.getProducer() ?? '', '');
-  assert.equal(doc.getTitle(), 'Dana Ortiz, Corner Bakery, Dec 6 to 12, 2026');
+  assert.equal(doc.getTitle(), 'Dana Ortiz, Bakery, Dec 6 to 12, 2026');
   const txt = pdfText(bytes);
   if (txt != null) {
     assert.match(txt, /Dana Ortiz/);
-    assert.match(txt, /Corner Bakery/);
+    assert.match(txt, /Bakery/);
     assert.match(txt, /\+1/, 'the night shift ends the next day');
     assert.match(txt, /estimate/);
     assert.match(txt, /\$/);

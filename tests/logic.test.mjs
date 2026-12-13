@@ -308,7 +308,11 @@ test('a count and its word agree: 1 hour, 2 hours; 1 shift, 0 shifts; trials too
   assert.equal(F.decimalHoursText(120), '2.00 hours');
   assert.equal(F.decimalHoursText(90), '1.50 hours');
   assert.equal(F.decimalHoursText(0), '0.00 hours');
-  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' }), '1 week');
+  // Build 2: a one week trial reads 7 days everywhere (StoreKit says 1 WEEK).
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' }), '7 days');
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 2, periodUnit: 'WEEK' }), '14 days');
+  assert.equal(OFFER.trialLabelFrom({ price: 0, periodNumberOfUnits: 1, periodUnit: 'WEEK' }, true), '7 days free');
+  assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'MONTH' }), '1 month');
   assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 3, periodUnit: 'DAY' }), '3 days');
   assert.equal(OFFER.trialLength({ price: 0, periodNumberOfUnits: 1, periodUnit: 'DAY' }), '1 day');
 });
