@@ -69,3 +69,18 @@ export function canLock(isPro: boolean): boolean {
 export function lockInUse(isPro: boolean, on: boolean): boolean {
   return isPro && on;
 }
+
+/**
+ * Whether the lock covers the app right now. Build 2: a phone with no
+ * passcode and no Face ID cannot answer the lock, so Timesheet opens
+ * without it rather than shut anyone out of their hours. `phoneHasLock`
+ * is null when the phone did not say; then the lock stays, and Face ID's
+ * own answer decides. The setting is kept, so the lock returns once the
+ * phone has a passcode or Face ID again.
+ */
+export function lockApplies(isPro: boolean, on: boolean, phoneHasLock: boolean | null): boolean {
+  return lockInUse(isPro, on) && phoneHasLock !== false;
+}
+
+/** Said once a launch when the lock is on but the phone cannot answer it. */
+export const NO_PHONE_LOCK_NOTE = 'The lock is off because this iPhone has no passcode or Face ID.';

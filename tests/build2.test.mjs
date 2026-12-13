@@ -282,3 +282,28 @@ test('no tap ends in nothing: failed writes, Face ID, the day steppers at their 
   const intro = read('src/screens/Intro.tsx');
   assert.match(intro, /finally \{\s*setWaiting\(false\);\s*onDone\(\);/);
 });
+
+test('the lock never shuts anyone out: a phone with no passcode and no Face ID opens without it, says so once, and keeps the setting', async () => {
+  const G = await import('../src/gates.ts');
+  // In force with Pro, the setting on, and a phone that can answer it (or did not say: then Face ID decides).
+  assert.equal(G.lockApplies(true, true, true), true);
+  assert.equal(G.lockApplies(true, true, null), true);
+  // No passcode and no Face ID: open.
+  assert.equal(G.lockApplies(true, true, false), false);
+  // Unchanged: off, or no Pro, no lock.
+  assert.equal(G.lockApplies(true, false, true), false);
+  assert.equal(G.lockApplies(false, true, true), false);
+  assert.equal(G.NO_PHONE_LOCK_NOTE, 'The lock is off because this iPhone has no passcode or Face ID.');
+  const lock = read('src/LockGate.tsx');
+  // The phone is asked before Face ID, on launch and on every return from the background.
+  assert.match(lock, /getEnrolledLevelAsync\(\)\) !== LocalAuthentication\.SecurityLevel\.NONE/);
+  assert.match(lock, /if \(!lockApplies\(isPro, data\.prefs\.lock, await phoneHasLock\(\)\)\) return openWithoutLock\(\);/);
+  assert.equal((lock.match(/if \(on\) guard\(\);/g) ?? []).length, 2);
+  assert.doesNotMatch(lock, /if \(on\) unlock\(\);/);
+  // Face ID's own "no passcode" answer opens too, once the phone confirms it has none.
+  assert.match(lock, /if \(\(await phoneHasLock\(\)\) === false\) openWithoutLock\(\);/);
+  // Said once a launch, and the setting is never touched, so the lock returns with a passcode.
+  assert.match(lock, /if \(!noted\.current\) \{\s*noted\.current = true;\s*say\(NO_PHONE_LOCK_NOTE\);/);
+  assert.doesNotMatch(lock, /setPrefs/);
+  assert.doesNotMatch(lock, /Turn one on in the Settings app to open Timesheet/);
+});

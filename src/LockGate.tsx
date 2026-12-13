@@ -4,7 +4,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { useTheme, space, type } from './theme';
 import { useApp } from './state';
 import { useData } from './data';
-import { lockInUse } from './gates';
+import { lockApplies, lockInUse, NO_PHONE_LOCK_NOTE } from './gates';
 import Glyph from './ui/Glyph';
 import { Main, ModalCover } from './ui/Kit';
 
@@ -15,10 +15,12 @@ const LockCtx = createContext<{ locked: boolean; unlock: () => void; why: string
  * covered on launch and each time it comes back from the background. The
  * app stays mounted underneath, so a half-typed shift is still there
  * after unlocking. If Pro ends the lock stops, so nobody is locked out of
- * their own hours.
+ * their own hours. For the same reason, a phone with no passcode and no
+ * Face ID opens Timesheet without the lock and says so once a launch; the
+ * setting stays, so the lock returns when the phone has one again.
  */
 export default function LockGate({ children }: { children: React.ReactNode }) {
-  const { isPro, ready } = useApp();
+  const { isPro, ready, say } = useApp();
   const data = useData();
   const on = lockInUse(isPro, data.prefs.lock);
   const [locked, setLocked] = useState(on);
@@ -26,6 +28,17 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
   const wasBackground = useRef(false);
   // Build 2: a try that fails says so under the button, so a tap never ends in nothing. A cancel needs no words.
   const [why, setWhy] = useState<string | null>(null);
+  const noted = useRef(false);
+
+  // The phone has no passcode and no Face ID: open without the lock, and say so once this launch. The setting is not touched.
+  const openWithoutLock = useCallback(() => {
+    setWhy(null);
+    setLocked(false);
+    if (!noted.current) {
+      noted.current = true;
+      say(NO_PHONE_LOCK_NOTE);
+    }
+  }, [say]);
 
   const unlock = useCallback(async () => {
     if (busy.current) return;
@@ -34,7 +47,10 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
     try {
       const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Open Timesheet' });
       if (res.success) setLocked(false);
-      else if (res.error === 'not_enrolled' || res.error === 'passcode_not_set' || res.error === 'not_available') setWhy('Face ID and the passcode are off on this iPhone. Turn one on in the Settings app to open Timesheet.');
+      else if (res.error === 'not_enrolled' || res.error === 'passcode_not_set' || res.error === 'not_available') {
+        if ((await phoneHasLock()) === false) openWithoutLock();
+        else setWhy('Face ID did not open Timesheet. Open the iPhone with its passcode, then try again.');
+      }
       else if (res.error === 'lockout') setWhy('Face ID is locked for now. Open the iPhone with its passcode, then try again.');
       else if (!/cancel/.test(res.error ?? '')) setWhy('Face ID did not open Timesheet. Try again.');
     } catch {
@@ -42,12 +58,18 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [openWithoutLock]);
+
+  // Before asking Face ID: a phone that cannot answer the lock opens without it.
+  const guard = useCallback(async () => {
+    if (!lockApplies(isPro, data.prefs.lock, await phoneHasLock())) return openWithoutLock();
+    unlock();
+  }, [isPro, data.prefs.lock, unlock, openWithoutLock]);
 
   useEffect(() => {
     if (!ready || !data.loaded) return;
     setLocked(on);
-    if (on) unlock();
+    if (on) guard();
     // Only when the setting itself changes or the app becomes ready.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, data.loaded, data.prefs.lock, isPro]);
@@ -62,11 +84,11 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
         }
       } else if (s === 'active' && wasBackground.current) {
         wasBackground.current = false;
-        if (on) unlock();
+        if (on) guard();
       }
     });
     return () => sub.remove();
-  }, [on, unlock]);
+  }, [on, guard]);
 
   const isLocked = on && locked;
   return (
@@ -79,6 +101,15 @@ export default function LockGate({ children }: { children: React.ReactNode }) {
       <LockOverlay />
     </LockCtx.Provider>
   );
+}
+
+/** True when the phone has a passcode or Face ID, false when it has neither, null when it did not say. */
+async function phoneHasLock(): Promise<boolean | null> {
+  try {
+    return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+  } catch {
+    return null;
+  }
 }
 
 export function useLocked(): boolean {
