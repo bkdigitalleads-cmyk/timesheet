@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const O = await import('../src/offer.ts');
 
@@ -270,10 +271,14 @@ test('store: name, subtitle and keywords within the limits, no word of the name 
   const name = section(m, 'Name');
   const sub = section(m, 'Subtitle');
   const kw = section(m, 'Keywords, English');
-  assert.equal(name, 'Timesheet: Work Log & Hours');
-  assert.equal(sub, 'Time Card Calculator, Tracker');
-  assert.equal(name.length, 27);
-  assert.equal(sub.length, 29);
+  // Set in App Store Connect Dec 14, 2026; Apple refused "Timesheet: Work Hours Tracker" as already used.
+  assert.equal(name, 'Timesheet & Work Hours Tracker');
+  assert.equal(sub, 'Time Clock & Card Calculator');
+  assert.equal(kw, 'in,out,shift,log,hourly,employee,pay,wage,paycheck,job,break,overtime,salary,freelance,contractor');
+  assert.equal(name.length, 30);
+  assert.equal(sub.length, 28);
+  assert.ok(m.includes('Apple refused "Timesheet: Work Hours Tracker" as already used'));
+  assert.doesNotMatch(kw, /\b(punch|timecard|schedule|payroll)\b/);
   assert.ok(Buffer.byteLength(kw) <= 100 && !/\s/.test(kw));
   const taken = wordsOf(`${name} ${sub}`);
   for (const w of kw.split(',')) assert.ok(!taken.has(w), w);
@@ -292,6 +297,7 @@ test('store: the nine more US-indexed listings, each within the limits, no word 
   assert.equal(rows.length, 9);
   const langs = ['Spanish (Mexico)', 'Arabic', 'French', 'Korean', 'Portuguese (Brazil)', 'Russian', 'Vietnamese', 'Chinese (Simplified)', 'Chinese (Traditional)'];
   const names = new Set([section(m, 'Name')]);
+  const english = new Set([...wordsOf(`${section(m, 'Name')} ${section(m, 'Subtitle')}`), ...section(m, 'Keywords, English').split(',')]);
   for (const r of rows) {
     const [lang, nameCell, subCell, kwCell] = r.split('|').slice(1, -1).map((c) => c.trim());
     assert.ok(langs.includes(lang), lang);
@@ -315,7 +321,8 @@ test('store: the nine more US-indexed listings, each within the limits, no word 
     for (const w of words) assert.ok(!nw.has(w) && !sw.has(w), `${lang}: ${w} is already in the name or subtitle`);
     assert.ok(!names.has(name), `${lang}: name repeats another listing`);
     names.add(name);
-    assert.doesNotMatch(`${name} ${sub} ${kw}`, /schedule|payroll|tax/i, lang);
+    assert.doesNotMatch(`${name} ${sub} ${kw}`, /schedule|payroll|tax|punch|timecard/i, lang);
+    for (const w of words) assert.ok(!english.has(w), `${lang}: ${w} is already in an English (U.S.) field`);
   }
 });
 
@@ -334,6 +341,23 @@ test('store: description leads with outcomes; category; privacy label Purchases 
     assert.ok(shots.some((l) => l.includes(k)), k);
     assert.ok(existsSync(`${ROOT}docs/design/after/${k}-light.png`), k);
   }
+  // The files: six at 6.9 and six at 6.3 inch, in order, and the purchase review screenshot; RGB, no alpha; md5s in the README.
+  const readme = read('store/screenshots/README.md');
+  const files = [];
+  for (const [dir, w, h] of [['6.9', 1320, 2868], ['6.3', 1206, 2622]]) {
+    const pngs = readdirSync(`${ROOT}store/screenshots/${dir}`).filter((f) => f.endsWith('.png')).sort();
+    assert.equal(pngs.length, 6, dir);
+    pngs.forEach((f, i) => { assert.ok(shots[i].includes(`\`${f}\``), `${dir}/${f}`); files.push([`${dir}/${f}`, w, h]); });
+  }
+  assert.match(shots[0], /^1\. "Hours Tracker & Timesheet"/);
+  files.push(['review/upgrade-screen.png', 1179, 2556]);
+  for (const [f, w, h] of files) {
+    const b = readFileSync(`${ROOT}store/screenshots/${f}`);
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20), b[25]], [w, h, 2], `${f}: size, or not RGB without alpha`);
+    assert.ok(readme.includes(`| ${f} | ${w}x${h} | ${createHash('md5').update(b).digest('hex')} |`), `${f}: md5 in the README`);
+  }
+  for (const s of ['$29.99 a year with 7 days free', '$4.99 a week with 3 days free', '$59.99 once']) assert.ok(m.slice(m.indexOf('Purchase review screenshot')).includes(s), s);
+  assert.ok(existsSync(`${ROOT}store/fonts/OFL-Inter.txt`) && existsSync(`${ROOT}store/fonts/InterDisplay-Bold.otf`));
   const review = m.slice(m.indexOf('## App Review note'), m.indexOf('## Screenshots')).toLowerCase();
   for (const s of ['free:', 'pro adds', 'close button', 'no account', 'restore purchases', 'add a sample week', 'no location']) assert.ok(review.includes(s), s);
 });

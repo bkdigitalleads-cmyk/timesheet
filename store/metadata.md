@@ -4,37 +4,51 @@ Everything here is pasted into App Store Connect by Brian and Cowork. No em dash
 
 App record: bundle id com.bwk.timesheet, SKU timesheet, ASC app id 6844835745 (eas.json `ascAppId`; the record exists and Apple accepted the name, Dec 9, 2026). RevenueCat public iOS SDK key in app.json `extra.revenueCatApiKeyIos` (starts with `appl_`) and Expo project bkdeveloper123/timesheet in `extra.eas.projectId` (314033a5-5099-42ea-ad8d-705746116aa7), both from Cowork, Dec 10, 2026.
 
-## Name (27/30)
-Timesheet: Work Log & Hours
+## Name (30/30)
+Timesheet & Work Hours Tracker
 
-Home screen name and in-app name (app.json `name`): Timesheet.
+Home screen and in-app name (app.json `name`): Timesheet.
 
-## Subtitle (29/30)
-Time Card Calculator, Tracker
+Set in App Store Connect on Dec 14, 2026. Apple refused "Timesheet: Work Hours Tracker" as already used and accepted this one, with an ampersand. The name before was "Timesheet: Work Log & Hours" (accepted Dec 9, 2026).
 
-## Keywords, English (U.S.) (92/100)
-clock,in,out,punch,shift,overtime,pay,wage,paycheck,job,employee,timecard,sheet,hourly,break
+## Subtitle (28/30)
+Time Clock & Card Calculator
 
-Rule: no word from the name or the subtitle (timesheet, work, log, hours, time, card, calculator, tracker), no repeats, no brand names. From the starting list in the brief, `schedule` is out (the app does not make schedules, so it would be a keyword for a feature it lacks), `payroll` is out (the app makes no payroll claims), and `out` and `hourly` are in. With the name and subtitle Apple can form: timesheet, time card, time card calculator, hours tracker, work hours, work log, clock in, clock in and out, punch clock, time clock, time sheet, timecard, shift tracker, overtime tracker, overtime calculator, hourly pay, pay calculator, wage calculator, paycheck calculator, work hours tracker, employee timesheet, break tracker.
+Accepted in App Store Connect, Dec 14, 2026.
 
-No keyword research tool was run for this listing (the brief says spend nothing); the fields follow the rules above only. Running the names through a search-volume check before release would be worth it.
+## Keywords, English (U.S.) (97/100)
+in,out,shift,log,hourly,employee,pay,wage,paycheck,job,break,overtime,salary,freelance,contractor
+
+Rule: no word from the name or the subtitle (timesheet, work, hours, tracker, time, clock, card, calculator), no repeats, no brand names, nothing for a feature the app lacks (so no `schedule`), and no payroll or tax claims (so no `payroll`).
+
+Keyword volume check, US App Store, Dec 13, 2026: hours tracker 1169, time clock 902, timesheet 654, time tracker 533, clock in 459, hours calculator 436, work log 413, time card calculator 318, shift tracker 311, work hours 266, hourly 215. Near zero: punch clock, timecard, overtime calculator, pay calculator. So `punch` and `timecard` are out of every field.
+
+Every measured term forms inside the English (U.S.) listing alone: hours tracker and work hours (name), time clock and time card calculator (subtitle), timesheet (name), time tracker (time + tracker), clock in (clock + in), hours calculator (hours + calculator), work log (work + log), shift tracker (shift + tracker), hourly (keywords). Long-tail phrases it also forms include clock in and out, employee timesheet, overtime tracker, wage calculator, paycheck calculator, shift log, break tracker, freelance hours and contractor timesheet (unmeasured).
 
 ## Extra listings indexed for US search
-Apple also reads these nine localizations for searches in the US store. Each holds its own English name, subtitle and keyword field, and the English description and promotional text (the app's own text is in English); phrases form only inside one listing.
+Apple also reads these nine localizations for searches in the US store. Each holds its own English name, subtitle and keyword field, and the English description and promotional text (the app's own text is in English). Phrases form only inside one listing, so the plan is:
+
+- Names and subtitles carry the measured terms again, each listing led by a different one, because a name weighs more than a keyword field and a phrase needs all its words in the same listing. Their words are the English listing's words; that is the point of them, not waste.
+- Keyword fields never repeat a word from the English (U.S.) name, subtitle or keywords. They hold only new words that make longer phrases with their own listing's name and subtitle: hours worked, hour tracker, weekly timesheet, biweekly timesheet, time sheet, timesheet pdf, work hours total, night shift, shift wages, hourly rate, gross earnings, hours counter, time keeper, work timer, and the people this app is for, paid by the hour (nanny, babysitter, caregiver, nurse, tutor, cleaner, handyman).
 
 | Listing | Name | Subtitle | Keywords |
 |---|---|---|---|
-| Spanish (Mexico) | Hours Tracker: Clock In & Out (29/30) | Shift Log, Overtime and Pay (27/30) | punch,shifts,wage,wages,paycheck,job,employee,timecard,timesheet,sheet,time,card,hour,work,worked (97/100) |
-| Arabic | Time Clock: Punch In & Out (26/30) | Work Hours, Breaks, Overtime (28/30) | shift,shifts,pay,wage,wages,paycheck,job,employee,timecard,timesheet,sheet,card,hour,worked,log,calc (100/100) |
-| French | Work Hours: Shift Tracker (25/30) | Timesheet, Overtime & Pay Log (29/30) | clock,in,out,punch,shifts,wage,wages,paycheck,job,employee,timecard,sheet,time,card,hour,worked,calc (100/100) |
-| Korean | Time Card: Hours Calculator (27/30) | Clock In, Overtime, Gross Pay (29/30) | out,punch,shift,shifts,wage,wages,paycheck,job,employee,timecard,timesheet,sheet,hour,work,worked (97/100) |
-| Portuguese (Brazil) | Hours Worked: Time Calculator (29/30) | Timesheet & Shift Pay Tracker (29/30) | clock,in,out,punch,shifts,overtime,wage,wages,paycheck,job,employee,timecard,sheet,card,hour,work (97/100) |
-| Russian | Shift Tracker: Work Hours Log (29/30) | Time Clock, Breaks & Overtime (29/30) | in,out,punch,shifts,pay,wage,wages,paycheck,job,employee,timecard,timesheet,sheet,card,hour,worked (98/100) |
-| Vietnamese | Overtime Tracker: Hours & Pay (29/30) | Weekly Timesheet, Time Clock (28/30) | in,out,punch,shift,shifts,wage,wages,paycheck,job,employee,timecard,sheet,card,hour,work,worked,log (99/100) |
-| Chinese (Simplified) | Punch Clock: Timesheet App (26/30) | Track Work Hours and Wages (26/30) | in,out,shift,shifts,overtime,pay,wage,paycheck,job,employee,timecard,sheet,time,card,hour,worked,log (100/100) |
-| Chinese (Traditional) | Hourly Pay: Work Hours Log (26/30) | Time Card, Timesheet & Shifts (29/30) | clock,in,out,punch,shift,overtime,wage,wages,paycheck,job,employee,timecard,sheet,hour,worked,break (99/100) |
+| Spanish (Mexico) | Hours Tracker & Time Clock (26/30) | Hourly Shift & Work Log (23/30) | hour,worked,working,weekly,biweekly,sheet,keeper,counter,total,minutes,daily,nanny,caregiver,tutor (98/100) |
+| Arabic | Clock In & Out: Hours Log (25/30) | Time Tracker for Shift Work (27/30) | hour,worked,timer,weekly,daily,logbook,earnings,gross,rate,babysitter,nurse,cleaner,night,minutes (97/100) |
+| French | Work Hours Calculator (21/30) | Time Card, Timesheet & Shifts (29/30) | hour,worked,calc,calculate,total,minutes,monthly,night,earnings,gross,rate,wages,pdf,biweekly,daily (99/100) |
+| Korean | Time Card Calculator: Hours (27/30) | Shift Tracker & Work Log (24/30) | hour,worked,sheet,total,counter,minutes,weekly,biweekly,monthly,period,wages,earnings,nanny,nurse (97/100) |
+| Portuguese (Brazil) | Shift Tracker: Hourly Work (26/30) | Time Clock & Hours Log (22/30) | hour,worked,working,shifts,night,daily,weekly,timer,wages,income,caregiver,cleaner,handyman,tutor (97/100) |
+| Russian | Work Log & Time Tracker (23/30) | Hourly Shifts, Clock In & Out (29/30) | hour,worked,timer,tracking,track,logbook,sheet,weekly,daily,earnings,nurse,babysitter,period,counter (100/100) |
+| Vietnamese | Timesheet & Hours Calculator (28/30) | Time Clock for Shift Work (25/30) | hour,worked,weekly,biweekly,monthly,period,pdf,export,total,calc,wages,gross,rate,keeper,nanny,daily (100/100) |
+| Chinese (Simplified) | Time Tracker: Work Hours (24/30) | Clock In, Timesheet & Shifts (28/30) | hour,worked,working,tracking,track,timer,counter,total,minutes,period,weekly,daily,wages,tutor,nanny (100/100) |
+| Chinese (Traditional) | Hourly Work Log & Timesheet (27/30) | Time Clock, Shift Tracker (25/30) | hour,worked,weekly,biweekly,period,sheet,calc,total,earnings,income,rate,babysitter,cleaner,monthly (99/100) |
 
-Every name and subtitle is at most 30 characters, every keyword field at most 100 bytes with no spaces, and no keyword repeats a word from its own listing's name or subtitle, and no word is in both a listing's name and its subtitle (`npm test` checks all ten listings).
+Every name and subtitle is at most 30 characters, every keyword field at most 100 bytes with no spaces. No keyword repeats a word from its own listing's name or subtitle or from any English (U.S.) field, and no word is in both a listing's name and its subtitle (`npm test` checks all ten listings).
+
+Measured and unmeasured, from the Dec 13 check:
+- Every name is built from measured terms, but no name was measured as a whole string. Five are measured terms and nothing else: Hours Tracker & Time Clock (hours tracker 1169, time clock 902), Time Tracker: Work Hours (time tracker 533, work hours 266), Work Log & Time Tracker (work log 413, time tracker 533), Timesheet & Hours Calculator (timesheet 654, hours calculator 436) and Hourly Work Log & Timesheet (hourly 215, work log 413, timesheet 654).
+- Four names have an unmeasured part: Clock In & Out: Hours Log (clock in 459; "out" and "hours log" unmeasured), Work Hours Calculator (work hours 266 and hours calculator 436 overlap; the three words together unmeasured), Time Card Calculator: Hours (time card calculator 318; hours calculator 436 only in the other order), Shift Tracker: Hourly Work (shift tracker 311, hourly 215; "hourly work" unmeasured).
+- Every keyword field word is unmeasured: the check covered none of them. Worth a volume check before the next listing change.
 
 ## Promotional text (153/170)
 Clock in with one tap, see your hours and estimated pay for the week, and hand in a clean timesheet as a PDF. No account, and nothing leaves your iPhone.
@@ -124,10 +138,12 @@ First launch: three short screens, then, only if the Apple ID can still get a fr
 How to test with the bundled sample week: Settings, Add a sample week. It adds five made-up weekday shifts this week (42 hours 17 minutes with unpaid breaks; it sets the job's rate to $18.00 if none is set) and opens the Hours tab. Settings, Remove the sample week takes out exactly those shifts. Then: Clock tab, Clock in, wait a minute, Clock out. Add a shift by hand. Hours, Export timesheet, Share PDF (the first PDF is free). Settings, Overtime, turn it on to see the upgrade screen.
 
 ## Screenshots (6.9 inch at 1320x2868 and 6.3 inch at 1206x2622, six each)
-Plan; not made yet. A caption at the top on the card stock background in the app's type, the screen under it with rounded corners, no device frames, no emoji, US dollars and 12 hour times, made-up shifts. The purchase review screenshot is the in-app upgrade screen alone at 1179x2556.
-1. "Clock In With One Tap": the Clock tab clocked in, the running time and Clocked in at 8:02 AM (docs/design/after/02-home-clocked-in)
-2. "Your Week and Your Pay": Hours with this week's bars, regular and overtime hours and estimated gross pay (03-week)
-3. "Hand In a Clean Timesheet": Export with the PDF timesheet preview (08-pdf-timesheet)
-4. "A Time Card in Seconds": the quick calculator with five days and the total (07-calculator)
-5. "Overtime Your Way": the Overtime setting, after 8 hours a day or 40 a week at 1.5x (17-overtime)
-6. "Every Job, Its Own Rate": the Jobs list and a job with its rate and color (05-job)
+Made Dec 15, 2026, from build 2's screens: store/screenshots/6.9 and store/screenshots/6.3, in this order, RGB with no alpha; sizes and md5s in store/screenshots/README.md. A caption at the top on the card stock in Inter Display Bold (SIL OFL, store/fonts), the screen under it with rounded corners, no device frames, no emoji, US dollars and 12 hour times, made-up shifts (a job called Bakery at $18.50 an hour and a second, Mrs. Lee, at $22.00, Dec 7 to 11, 2026), plain zeros. `node store/screenshots.js <dir>` composes them from the app's screens rendered at 1179x2556 in light mode.
+1. "Hours Tracker & Timesheet": the Clock tab clocked in, the running time and Clocked in at 8:02 AM (docs/design/after/02-home-clocked-in), `01-hours-tracker-timesheet.png`
+2. "Your Week and Your Pay": Hours with this week's bars, regular and overtime hours and estimated gross pay (03-week), `02-week-and-pay.png`
+3. "Hand In a Clean Timesheet": Export with the PDF timesheet preview, with Pro (08-pdf-timesheet, Pro), `03-clean-timesheet.png`
+4. "A Time Card in Seconds": the quick calculator with five days and the total (07-calculator), `04-time-card-calculator.png`
+5. "Overtime Your Way": the Overtime setting, after 8 hours a day or 40 a week at 1.5x (17-overtime), `05-overtime.png`
+6. "Every Job, Its Own Rate": the Jobs list and a job with its rate and color (05-job), `06-jobs-and-rates.png`
+
+Purchase review screenshot (for the in-app purchases in App Store Connect): store/screenshots/review/upgrade-screen.png, 1179x2556, the in-app upgrade screen alone (10-upgrade-in-app) with the real prices: $29.99 a year with 7 days free, $4.99 a week with 3 days free, $59.99 once.
