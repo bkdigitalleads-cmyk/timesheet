@@ -30,3 +30,8 @@ summary { font-weight:600; cursor:pointer; }
 footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--rule); color:var(--faint); font-size:14px; }
 footer a { margin-right:14px; color:var(--soft); }
 @media (max-width:560px) { h1 { font-size:38px; } .rows div { grid-template-columns:1fr; gap:2px; } }
+.faq h3 { margin:26px 0 4px; }
+.faq h3:first-child { margin-top:8px; }
+.more { list-style:none; padding:0; margin:8px 0; }
+.more li { padding:10px 0; border-top:1px solid var(--rule); }
+.more li:first-child { border-top:0; }
