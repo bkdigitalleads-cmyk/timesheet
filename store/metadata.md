@@ -35,7 +35,7 @@ Apple also reads these nine localizations for searches in the US store. Each hol
 |---|---|---|---|
 | Spanish (Mexico) | Hours Tracker & Time Clock (26/30) | Hourly Shift & Work Log (23/30) | hour,worked,working,weekly,biweekly,sheet,keeper,counter,total,minutes,daily,nanny,caregiver,tutor (98/100) |
 | Arabic | Clock In & Out: Hours Log (25/30) | Time Tracker for Shift Work (27/30) | hour,worked,timer,weekly,daily,logbook,earnings,gross,rate,babysitter,nurse,cleaner,night,minutes (97/100) |
-| French | Work Hours Calculator (21/30) | Time Card, Timesheet & Shifts (29/30) | hour,worked,calc,calculate,total,minutes,monthly,night,earnings,gross,rate,wages,pdf,biweekly,daily (99/100) |
+| French | Work Hours Calculator & Log (27/30) | Time Card, Timesheet & Shifts (29/30) | hour,worked,calc,calculate,total,minutes,monthly,night,earnings,gross,rate,wages,pdf,biweekly,daily (99/100) |
 | Korean | Time Card Calculator: Hours (27/30) | Shift Tracker & Work Log (24/30) | hour,worked,sheet,total,counter,minutes,weekly,biweekly,monthly,period,wages,earnings,nanny,nurse (97/100) |
 | Portuguese (Brazil) | Shift Tracker: Hourly Work (26/30) | Time Clock & Hours Log (22/30) | hour,worked,working,shifts,night,daily,weekly,timer,wages,income,caregiver,cleaner,handyman,tutor (97/100) |
 | Russian | Work Log & Time Tracker (23/30) | Hourly Shifts, Clock In & Out (29/30) | hour,worked,timer,tracking,track,logbook,sheet,weekly,daily,earnings,nurse,babysitter,period,counter (100/100) |
@@ -43,11 +43,13 @@ Apple also reads these nine localizations for searches in the US store. Each hol
 | Chinese (Simplified) | Time Tracker: Work Hours (24/30) | Clock In, Timesheet & Shifts (28/30) | hour,worked,working,tracking,track,timer,counter,total,minutes,period,weekly,daily,wages,tutor,nanny (100/100) |
 | Chinese (Traditional) | Hourly Work Log & Timesheet (27/30) | Time Clock, Shift Tracker (25/30) | hour,worked,weekly,biweekly,period,sheet,calc,total,earnings,income,rate,babysitter,cleaner,monthly (99/100) |
 
+French (fr-FR) name: Apple refused "Work Hours Calculator", which this file had until Dec 19, 2026. The name live in the store for French is "Work Hours Calculator & Log", and the table now says so. The French subtitle and keywords are unchanged.
+
 Every name and subtitle is at most 30 characters, every keyword field at most 100 bytes with no spaces. No keyword repeats a word from its own listing's name or subtitle or from any English (U.S.) field, and no word is in both a listing's name and its subtitle (`npm test` checks all ten listings).
 
 Measured and unmeasured, from the Dec 13 check:
 - Every name is built from measured terms, but no name was measured as a whole string. Five are measured terms and nothing else: Hours Tracker & Time Clock (hours tracker 1169, time clock 902), Time Tracker: Work Hours (time tracker 533, work hours 266), Work Log & Time Tracker (work log 413, time tracker 533), Timesheet & Hours Calculator (timesheet 654, hours calculator 436) and Hourly Work Log & Timesheet (hourly 215, work log 413, timesheet 654).
-- Four names have an unmeasured part: Clock In & Out: Hours Log (clock in 459; "out" and "hours log" unmeasured), Work Hours Calculator (work hours 266 and hours calculator 436 overlap; the three words together unmeasured), Time Card Calculator: Hours (time card calculator 318; hours calculator 436 only in the other order), Shift Tracker: Hourly Work (shift tracker 311, hourly 215; "hourly work" unmeasured).
+- Four names have an unmeasured part: Clock In & Out: Hours Log (clock in 459; "out" and "hours log" unmeasured), Work Hours Calculator & Log (work hours 266 and hours calculator 436 overlap; the three words together and the whole name unmeasured; work and log are both in it, as in work log 413), Time Card Calculator: Hours (time card calculator 318; hours calculator 436 only in the other order), Shift Tracker: Hourly Work (shift tracker 311, hourly 215; "hourly work" unmeasured).
 - Every keyword field word is unmeasured: the check covered none of them. Worth a volume check before the next listing change.
 
 ## Promotional text (153/170)
