@@ -2,6 +2,9 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29: version 1.0.1 build 3 (from 1.0.0 build 2; branch claude/calculator-keyboard, same pull request, NOT merged). Numbers only: app.json, package.json, package-lock.json and the test that checks them. This makes the branch ready to build; the fixes on it are the ones in the entry below (the calculator box above the keyboard).
+  - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 3 a second time and the upload fails.
+  - Checked: npx tsc --noEmit and npm test pass.
 - 2026-12-27: one fix for the next build (branch claude/calculator-keyboard, pull request, NOT merged; app.json unchanged at 1.0.0 build 2, so raise the build number before merging; merging starts a build). Why: on Dec 27 the app was run in the iOS simulator on Brian's Mac (a scratch copy built with Xcode 27).
   - Calculator tab: the keyboard covered the time box being typed in. Tuesday to Saturday were all behind it, and dragging the page to find the box closed the keyboard. The page now brings the box above the keyboard (src/screens/Calculator.tsx, one setting, the same one Pumping uses). Rebuilt and retested there on a simulated iPhone 17 for Friday and Saturday.
   - tests/wiring.test.mjs: new, one check.
