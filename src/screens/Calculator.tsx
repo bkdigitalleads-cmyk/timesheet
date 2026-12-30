@@ -39,7 +39,7 @@ export default function Calculator() {
   const dayName = (i: number) => WEEKDAYS[(data.prefs.weekStart + i) % 7].slice(0, 3);
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <View style={{ minHeight: 48, justifyContent: 'center' }}>
         <Heading theme={theme}>Calculator</Heading>
       </View>

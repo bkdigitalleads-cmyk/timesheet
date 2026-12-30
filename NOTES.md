@@ -2,6 +2,17 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29: version 1.0.1 build 3 (from 1.0.0 build 2; branch claude/calculator-keyboard, same pull request, NOT merged). Numbers only: app.json, package.json, package-lock.json and the test that checks them. This makes the branch ready to build; the fixes on it are the ones in the entry below (the calculator box above the keyboard).
+  - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 3 a second time and the upload fails.
+  - Checked: npx tsc --noEmit and npm test pass.
+- 2026-12-27: one fix for the next build (branch claude/calculator-keyboard, pull request, NOT merged; app.json unchanged at 1.0.0 build 2, so raise the build number before merging; merging starts a build). Why: on Dec 27 the app was run in the iOS simulator on Brian's Mac (a scratch copy built with Xcode 27).
+  - Calculator tab: the keyboard covered the time box being typed in. Tuesday to Saturday were all behind it, and dragging the page to find the box closed the keyboard. The page now brings the box above the keyboard (src/screens/Calculator.tsx, one setting, the same one Pumping uses). Rebuilt and retested there on a simulated iPhone 17 for Friday and Saturday.
+  - tests/wiring.test.mjs: new, one check.
+  - The change was saved as a patch by the simulator session and applied here unchanged. The calculator saves nothing, so no data was ever at risk.
+  - This app already stops waiting for the App Store's trial answer after 10 seconds, so it does not need the time limit the other apps got on Dec 27.
+  - Not tested in the simulator: the Face ID lock, the trial reminder, buying, printing, overtime sums, CSV, the sample week.
+  - Checked: npx tsc --noEmit clean; npm test 87 pass (86 before).
+
 - 2026-12-19: website questions and answers, use pages, sitemap, Smart App Banner; the French name in store/metadata.md (branch claude/web-faq from origin/main, one pull request, not merged). Only docs/ site files, store/metadata.md and this file changed, none on a path in .eas/workflows/deploy.yml, so no build starts. No app code, version or build number change.
   - The site GitHub Pages serves is docs/ (the repo root has no index.html, and every listed URL is under bkdigitalleads-cmyk.github.io/timesheet/). The Pages settings API was refused from here, so that was read from the files, not from the settings.
   - Home page: a Questions and answers section of 11 (what it does, who it is for, what is free and its limits, what Pro costs, cancelling and what happens when Pro ends, more than one job, handing in hours, where the hours are kept, the pay figure, employers and crews, what it does not do), with FAQPage structured data that matches the visible text word for word. A list linking the four new pages under Who it is for. "A one-page PDF" is now "A PDF": a long period runs onto more pages (src/pdf/layout.ts). The Private paragraph's link to support.html now says support page, since the home page has its own questions now.

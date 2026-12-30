@@ -135,8 +135,8 @@ test('app.json: identity, iPhone only, push entitlement plugin last, Face ID the
   assert.equal(app.name, 'Timesheet');
   assert.equal(app.slug, 'timesheet');
   assert.equal(app.ios.bundleIdentifier, 'com.bwk.timesheet');
-  assert.equal(app.version, '1.0.0');
-  assert.equal(app.ios.buildNumber, '2', 'build 2');
+  assert.equal(app.version, '1.0.1');
+  assert.equal(app.ios.buildNumber, '3', 'build 3');
   assert.equal(app.ios.supportsTablet, false);
   assert.equal(app.owner, 'bkdeveloper123');
   assert.equal(app.ios.infoPlist.LSApplicationCategoryType, 'public.app-category.productivity');
